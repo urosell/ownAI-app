@@ -265,7 +265,7 @@ registerActions({
     if (n > 0 && spend(s, datacenterGpuBatchCost(s, n))) s.gpus.datacenter += n;
   },
   setApiPrice: (s, a) => {
-    s.apiPrice = clamp(a.value, 0.1, 100);
+    s.apiPrice = clamp(a.value, B.API_PRICE_MIN, B.API_PRICE_MAX);
   },
   promise: (s) => promise(s),
   raiseRound: (s) => raiseRound(s),

@@ -334,7 +334,7 @@ export function apiDemand(s: GameState): number {
   return (
     B.DEMAND_BASE *
     (cap / B.DEMAND_CAP_REF) ** B.DEMAND_CAP_EXP *
-    (s.marketPrice / Math.max(0.01, s.apiPrice)) ** B.DEMAND_PRICE_EXP *
+    (s.marketPrice / Math.max(B.API_PRICE_MIN, s.apiPrice)) ** B.DEMAND_PRICE_EXP *
     (1 + s.hype / 100) *
     rlhfDemandFactor(s) *
     marketGrowth(s)

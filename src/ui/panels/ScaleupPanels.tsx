@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { B } from '../../engine/balance';
 import { boardTargets, myBoardCapability, pivotAmount, pivotDilution } from '../../engine/board';
-import { clock, fmt, money, pct, sci } from '../../engine/format';
+import { clock, fmt, money, pct, price, sci } from '../../engine/format';
 import {
   activeCapability,
   activeModel,
@@ -241,13 +241,36 @@ export function ApiPanel({ s, d }: { s: GameState; d: Dispatch }) {
       <Slider
         label="Tu precio" tip={HELP["Tu precio"]}
         value={Math.log10(s.apiPrice)}
-        min={-1}
-        max={2}
+        min={Math.log10(B.API_PRICE_MIN)}
+        max={Math.log10(B.API_PRICE_MAX)}
         step={0.01}
-        onChange={(v) => d({ type: 'setApiPrice', value: Math.round(10 ** v * 100) / 100 })}
-        display={`${fmt(s.apiPrice)} € / M tokens`}
+        onChange={(v) => d({ type: 'setApiPrice', value: Number((10 ** v).toPrecision(3)) })}
+        display={`${price(s.apiPrice)} € / M tokens`}
       />
-      <Row label="Precio de mercado" tip={HELP["Precio de mercado"]} value={`${fmt(s.marketPrice)} € / M tokens`} />
+      {/* Ajuste fino: el deslizador es logarítmico y a veces salta demasiado. */}
+      <div className="flex flex-wrap gap-1.5">
+        {(
+          [
+            ['÷2', 0.5],
+            ['−10 %', 0.9],
+            ['+10 %', 1.1],
+            ['×2', 2],
+          ] as const
+        ).map(([label, k]) => (
+          <Btn
+            key={label}
+            small
+            onClick={() => d({ type: 'setApiPrice', value: Number((s.apiPrice * k).toPrecision(3)) })}
+            disabled={k < 1 ? s.apiPrice <= B.API_PRICE_MIN : s.apiPrice >= B.API_PRICE_MAX}
+          >
+            {label}
+          </Btn>
+        ))}
+        <Btn small onClick={() => d({ type: 'setApiPrice', value: s.marketPrice })} disabled={s.apiPrice === s.marketPrice}>
+          = mercado
+        </Btn>
+      </div>
+      <Row label="Precio de mercado" tip={HELP["Precio de mercado"]} value={`${price(s.marketPrice)} € / M tokens`} />
       <Row
         label="Demanda / capacidad" tip={HELP["Demanda / capacidad"]}
         value={`${fmt(s.demandTps)} / ${fmt(capacity)} tok/s`}

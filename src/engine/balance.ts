@@ -185,6 +185,8 @@ export const B = {
   MARKET_PRICE_DROP_MINOR: 0.05, // lanzamiento de un rival que no supera al mejor modelo del mercado
   MARKET_PRICE_MIN: 0.2,
   API_PRICE_START: 10,
+  API_PRICE_MIN: 0.001, // € / M tokens: rango del deslizador (×1000 por cada lado del precio inicial)
+  API_PRICE_MAX: 1000,
   LATENCY_OVERLOAD: 1.2,
   LATENCY_REP_PER_SECOND: -0.05,
   VALUATION_MULT_RECOVERY: 0.002, // el mercado olvida: el multiplicador vuelve a 1 un 0,2 % por segundo

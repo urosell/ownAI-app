@@ -41,6 +41,14 @@ export function fmt(n: number, opts: { decimals?: number } = {}): string {
   return sign + nf2.format(a);
 }
 
+/** Precio por millón de tokens: más decimales cuanto más barato (0,0015 · 0,25 · 12,5 · 1.000). */
+export function price(n: number): string {
+  const a = Math.abs(n);
+  if (a >= 10 || a === 0) return fmt(n);
+  const digits = a >= 1 ? 2 : a >= 0.1 ? 3 : a >= 0.01 ? 4 : 5;
+  return nf(digits).format(Number(n.toPrecision(3)));
+}
+
 export function money(n: number): string {
   const f = fmt(n);
   return /[kMB]$/.test(f) ? f + '€' : f + ' €';

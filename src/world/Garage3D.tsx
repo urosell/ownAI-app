@@ -489,6 +489,77 @@ function CameraRig({ selected, glance, mobile }: { selected: string | null; glan
   return null;
 }
 
+// Flechas y WASD (por posición física de la tecla, vale también en teclados AZERTY).
+const PAN_KEYS: Record<string, string> = {
+  ArrowUp: 'ArrowUp',
+  ArrowDown: 'ArrowDown',
+  ArrowLeft: 'ArrowLeft',
+  ArrowRight: 'ArrowRight',
+  KeyW: 'ArrowUp',
+  KeyS: 'ArrowDown',
+  KeyA: 'ArrowLeft',
+  KeyD: 'ArrowRight',
+};
+
+/** Flechas y WASD: desplazan la cámara por el garaje (relativo a hacia dónde mira), sin salirse de la habitación. */
+function KeyboardPan() {
+  const { camera, controls } = useThree() as unknown as { camera: THREE.PerspectiveCamera; controls: OrbitControlsImpl | null };
+  const keys = useRef(new Set<string>());
+  useEffect(() => {
+    const typing = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+    };
+    const down = (e: KeyboardEvent) => {
+      const dir = PAN_KEYS[e.code];
+      if (!dir || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+      e.preventDefault();
+      keys.current.add(e.code);
+    };
+    const up = (e: KeyboardEvent) => keys.current.delete(e.code);
+    const clear = () => keys.current.clear();
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', clear);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', clear);
+    };
+  }, []);
+  const fwd = useMemo(() => new THREE.Vector3(), []);
+  const right = useMemo(() => new THREE.Vector3(), []);
+  const move = useMemo(() => new THREE.Vector3(), []);
+  useFrame((_, dt) => {
+    const k = keys.current;
+    if (!controls || k.size === 0) return;
+    // Direcciones sobre el suelo según hacia dónde mira la cámara.
+    camera.getWorldDirection(fwd);
+    fwd.y = 0;
+    fwd.normalize();
+    right.crossVectors(fwd, camera.up).normalize();
+    move.set(0, 0, 0);
+    for (const code of k) {
+      const d = PAN_KEYS[code];
+      if (d === 'ArrowUp') move.add(fwd);
+      else if (d === 'ArrowDown') move.sub(fwd);
+      else if (d === 'ArrowRight') move.add(right);
+      else if (d === 'ArrowLeft') move.sub(right);
+    }
+    if (move.lengthSq() === 0) return;
+    move.normalize().multiplyScalar(4.5 * Math.min(dt, 0.05));
+    // Que el punto de mira no salga del garaje.
+    const t = controls.target;
+    const nx = THREE.MathUtils.clamp(t.x + move.x, -5.2, 5.2);
+    const nz = THREE.MathUtils.clamp(t.z + move.z, -3.4, 3.6);
+    move.set(nx - t.x, 0, nz - t.z);
+    t.add(move);
+    camera.position.add(move);
+    controls.update();
+  });
+  return null;
+}
+
 /** Cuando compras algo, la cámara echa un vistazo a dónde ha aparecido. */
 function useGlance(s: GameState): string | null {
   const [glance, setGlance] = useState<string | null>(null);
@@ -555,6 +626,7 @@ export default function Garage3D({ s, selected, onSelect }: { s: GameState; sele
         target={[0, 1.2, 0]}
       />
       <CameraRig selected={selected} glance={glance} mobile={mobile} />
+      <KeyboardPan />
     </Canvas>
   );
 }

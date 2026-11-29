@@ -399,14 +399,32 @@ export function myRank(s: GameState): number {
 
 // ── Gastos ───────────────────────────────────────────────
 
+/** Un rango de la plantilla: cuántos hay y cuánto cobra cada uno (o cada equipo) por segundo. */
+export interface StaffRole {
+  id: 'annotator' | 'researcher' | 'senior' | 'safety' | 'pricing' | 'analytics';
+  label: string;
+  plural: string;
+  rank: string;
+  count: number;
+  salary: number; // €/s por persona o por equipo, antes de recortes
+  team: boolean;
+  people: number; // personas por unidad (los equipos son varias)
+}
+
+export function staffRoles(s: GameState): StaffRole[] {
+  return [
+    { id: 'annotator', label: 'Anotador', plural: 'Anotadores', rank: 'Operaciones', count: s.annotators, salary: B.ANNOTATOR_SALARY, team: false, people: 1 },
+    { id: 'researcher', label: 'Investigador', plural: 'Investigadores', rank: 'Junior', count: s.researchers, salary: B.RESEARCHER_SALARY, team: false, people: 1 },
+    { id: 'senior', label: 'Investigadora sénior', plural: 'Investigadoras sénior', rank: 'Sénior', count: s.seniorResearchers, salary: B.SENIOR_SALARY, team: false, people: 1 },
+    { id: 'pricing', label: 'Equipo de pricing', plural: 'Equipos de pricing', rank: 'Equipo', count: s.pricingTeam ? 1 : 0, salary: B.PRICING_TEAM_SALARY, team: true, people: 3 },
+    { id: 'analytics', label: 'Equipo de analytics', plural: 'Equipos de analytics', rank: 'Equipo', count: s.analyticsTeam ? 1 : 0, salary: B.ANALYTICS_SALARY, team: true, people: 4 },
+    { id: 'safety', label: 'Equipo de seguridad', plural: 'Equipos de seguridad', rank: 'Equipo', count: s.safetyTeams, salary: B.SAFETY_TEAM_SALARY, team: true, people: 2 },
+  ];
+}
+
+/** €/s de sueldos de toda la plantilla (con el recorte de la junta, si lo hay). */
 export function salaries(s: GameState): number {
-  return (
-    (s.annotators * B.ANNOTATOR_SALARY +
-      s.researchers * B.RESEARCHER_SALARY +
-      s.seniorResearchers * B.SENIOR_SALARY +
-      (s.pricingTeam ? B.PRICING_TEAM_SALARY : 0)) *
-    s.board.salaryMult
-  );
+  return staffRoles(s).reduce((a, r) => a + r.count * r.salary, 0) * s.board.salaryMult;
 }
 
 export function gpuUpkeep(s: GameState): number {

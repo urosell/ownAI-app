@@ -189,6 +189,11 @@ export const B = {
   API_PRICE_MAX: 1000,
   PRICING_TEAM_COST: 50000, // equipo de pricing: fichaje
   PRICING_TEAM_SALARY: 10, // €/s (como medio sénior)
+  ANALYTICS_COST: 150000, // departamento de analytics: fichaje
+  ANALYTICS_SALARY: 15, // €/s
+  SAFETY_TEAM_SALARY: 4, // €/s por equipo de seguridad (Fase 3)
+  HISTORY_INTERVAL: 5, // s entre puntos del histórico de analytics
+  HISTORY_MAX: 144, // 12 minutos de histórico
   PRICING_TARGET_UTIL: 0.95, // apunta a que la demanda llene el 95 % de la capacidad libre
   PRICING_SPEED: 0.6, // fracción (en escala log) del camino al precio ideal que recorre cada segundo
   LATENCY_OVERLOAD: 1.2,

@@ -17,6 +17,24 @@ export const MARKETING_CAMPAIGNS = [
   { label: 'Valla en la autopista', log: 'Valla gigante: "Nuestra IA nunca duerme". Técnicamente, tus anotadores tampoco.' },
 ];
 
+// Nombres para la plantilla (se reparten de forma determinista por puesto).
+export const STAFF_FIRST = [
+  'Lucía', 'Hugo', 'Martina', 'Mateo', 'Sofía', 'Leo', 'Valeria', 'Daniel', 'Paula', 'Álex', 'Carmen', 'Pablo', 'Noa', 'Javier', 'Irene',
+  'Marcos', 'Elena', 'Sergio', 'Julia', 'Adrián', 'Lola', 'Bruno', 'Nerea', 'Iker', 'Alba', 'Omar', 'Inés', 'Yusuf', 'Mei', 'Priya',
+];
+export const STAFF_LAST = [
+  'García', 'Martínez', 'López', 'Sánchez', 'Pérez', 'Gómez', 'Fernández', 'Ruiz', 'Díaz', 'Moreno', 'Álvarez', 'Romero', 'Navarro',
+  'Torres', 'Domínguez', 'Vázquez', 'Ramos', 'Gil', 'Serrano', 'Molina', 'Castro', 'Ortega', 'Rubio', 'Iglesias', 'Chen', 'Okafor',
+];
+export const STAFF_TAGLINE: Record<string, string> = {
+  annotator: 'responde prompts haciéndose pasar por una IA',
+  researcher: 'publica, prueba ideas y rompe el clúster los viernes',
+  senior: 'cinco veces más ideas, cinco veces más reuniones',
+  pricing: 'mueven el precio de la API según la demanda',
+  analytics: 'miden todo y hacen dashboards',
+  safety: 'escriben informes que alguien debería leer',
+};
+
 export const PHASE_NAMES = ['IA de mentira', 'Garaje', 'Scale-up', 'Laboratorio frontera', 'Final'];
 
 export const PROMPT_SAMPLES = [
@@ -148,6 +166,8 @@ export const TIPS: Record<string, string> = {
     'Un equipo que mueve el precio de la API él solo para que la demanda llene el 95 % de tu capacidad libre: ni servidores ociosos ni usuarios esperando. Cobra un sueldo fijo.',
   autoPricing: 'Encendido, el equipo ajusta el precio cada segundo. Apagado, vuelves a mandar tú (y siguen cobrando).',
   firePricing: 'Dejas de pagar su sueldo y vuelves a fijar el precio a mano.',
+  analytics: 'Un equipo que mide todo: de dónde sale cada euro, adónde va, cuánta computación usas y de quién es la empresa. Cobra un sueldo fijo.',
+  fireAnalytics: 'Dejas de pagar su sueldo y se apagan los dashboards.',
   launchChat: 'Tu propia app de chat. Dato real: la mayoría de laboratorios gana buena parte de su dinero con suscripciones de 20 € al mes.',
   chatPaid: 'Paga una pequeña parte: el resto usa el plan gratis. Cuanto más caro el plan, menos se pasan al de pago.',
   chatRevenue: 'Pagan aunque les pongas límites. Los inversores valoran este ARR el doble que el de la API: es recurrente.',

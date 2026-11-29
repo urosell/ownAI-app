@@ -49,8 +49,9 @@ export const CAMPUS: SceneConfig = {
     door: [0, 1.9, 9.2],
     chat: [-11.5, 1.7, 9.6],
     cloud: [11, 1.1, 9.6],
+    analytics: [-5.6, 1.3, 9.8],
   },
-  focusOffsetFor: { door: [2.6, 1.6, 7.2], compute: [2.0, 17, 16], chat: [2.2, 1.4, 6.4], cloud: [2.4, 3.2, 7.2] },
+  focusOffsetFor: { door: [2.6, 1.6, 7.2], compute: [2.0, 17, 16], chat: [2.2, 1.4, 6.4], cloud: [2.4, 3.2, 7.2], analytics: [1.6, 2.6, 6.8] },
   focusOffset: [2.8, 7.4, 7.6],
   homeTarget: [0, 0, 1.5],
   homeDir: [0.18, 0.95, 1],
@@ -71,6 +72,7 @@ export function useCampusGlance(s: GameState): string | null {
     api: s.contracts.filter((c) => c.accepted).length,
     chat: s.chat.launched ? 1 : 0,
     cloud: s.partners.length,
+    analytics: s.analyticsTeam ? 1 : 0,
   });
 }
 
@@ -787,6 +789,64 @@ function ChatTotem({ s }: { s: GameState }) {
   );
 }
 
+/** Rincón de analytics: pantalla con el reparto de ingresos en barras y dos analistas. */
+function AnalyticsCorner({ s }: { s: GameState }) {
+  const on = s.analyticsTeam;
+  // Reparto de ingresos redondeado al 5 % (solo se repinta cuando cambia de verdad).
+  const ch = s.channels;
+  const vals = [ch.api.revenue, ch.subs.revenue, ch.cloud.revenue, ch.contracts.revenue];
+  const sum = vals.reduce((a, b) => a + b, 0) || 1;
+  const key = on ? vals.map((v) => Math.round((v / sum) * 20)).join(',') : 'off';
+  const tex = useMemo(
+    () =>
+      textTexture(
+        (g, w, h) => {
+          g.fillStyle = '#1f1c29';
+          g.fillRect(0, 0, w, h);
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          if (key === 'off') {
+            g.fillStyle = '#8d8aa0';
+            g.font = `900 30px ${FONT}`;
+            g.fillText('SE BUSCAN ANALISTAS', w / 2, h / 2);
+            return;
+          }
+          const shares = key.split(',').map(Number);
+          const colors = ['#5fd3bc', '#ffb84d', '#6aa9ff', '#c98bff'];
+          const bw = 60;
+          shares.forEach((v, i) => {
+            const bh = Math.max(6, (v / 20) * (h - 70));
+            g.fillStyle = colors[i];
+            g.fillRect(60 + i * (bw + 50), h - 30 - bh, bw, bh);
+          });
+          g.strokeStyle = '#f5c542';
+          g.lineWidth = 6;
+          g.beginPath();
+          g.moveTo(40, h - 60);
+          g.lineTo(180, h - 110);
+          g.lineTo(300, h - 95);
+          g.lineTo(470, h - 190);
+          g.stroke();
+          g.fillStyle = '#f2ede4';
+          g.font = `800 26px ${FONT}`;
+          g.fillText('€/s por canal', w / 2, 24);
+        },
+        512,
+        256,
+      ),
+    [key],
+  );
+  return (
+    <group position={[-5.6, 0, 9.8]}>
+      <Blob size={[3.2, 0.12, 2.2]} position={[0, 0.06, 0]} color="#cfd6e6" radius={0.04} />
+      <Screen position={[0, 1.9, -0.75]} w={2.0} h={1.0} tex={tex} />
+      {[-0.65, 0.65].map((px, k) => (
+        <Desk key={k} position={[px, 0.12, 0.05]} who={on ? 80 + k : null} screen={on ? '#7fa8f0' : '#3a3450'} typing={on} />
+      ))}
+    </group>
+  );
+}
+
 const PARTNER_FLAG: Record<string, { color: string; ink: string; short: string }> = {
   nimbus: { color: '#3c7ee0', ink: '#ffffff', short: 'NIMBUS' },
   amazonas: { color: '#ff9a2e', ink: '#2e2a3a', short: 'AMAZONAS' },
@@ -853,7 +913,7 @@ export function CampusScene({ s, onSelect }: { s: GameState; onSelect: (id: stri
       <Blob size={[36, 0.06, 2.0]} position={[0, 0.03, 8.0]} color="#d9cfbf" radius={0.03} />
       <Blob size={[2.6, 0.06, 1.6]} position={[colX(1), 0.04, 6.9]} color="#d9cfbf" radius={0.03} />
       <Tree position={[-17.5, 0, 9.5]} s={1.2} />
-      <Tree position={[-6, 0, 10.4]} />
+      <Tree position={[-8.4, 0, 12.4]} />
       <Tree position={[6.5, 0, 10.6]} s={0.9} />
       <Tree position={[18, 0, 9]} s={1.3} />
       <Tree position={[-18, 0, -3]} s={1.1} />
@@ -877,6 +937,9 @@ export function CampusScene({ s, onSelect }: { s: GameState; onSelect: (id: stri
 
       <Station id="chat" label="App de chat" labelAt={[-11.5, 3.9, 9.6]} onSelect={onSelect}>
         <ChatTotem s={s} />
+      </Station>
+      <Station id="analytics" label="Analytics" labelAt={[-5.6, 3.4, 9.8]} onSelect={onSelect}>
+        <AnalyticsCorner s={s} />
       </Station>
       <Station id="cloud" label="Partners" labelAt={[11, 3.9, 9.6]} onSelect={onSelect}>
         <PartnersPavilion s={s} />

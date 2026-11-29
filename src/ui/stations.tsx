@@ -19,6 +19,7 @@ import {
 } from './panels/ScaleupPanels';
 import { TrainingPanel } from './panels/TrainingPanel';
 import { CapacityPanel, ChatPanel, PartnersPanel } from './panels/ChannelPanels';
+import { AnalyticsPanel, StaffPanel } from './panels/AnalyticsPanels';
 import { LogPanel } from './LogPanel';
 import { DEBUG, DebugPanel, SaveBar } from './DebugPanel';
 import type { Dispatch } from './types';
@@ -137,7 +138,19 @@ export const STATIONS: Station[] = [
       </>
     ),
   },
-  { id: 'talent', label: 'RRHH', icon: '🤝', show: p2, render: (s, d) => <TalentPanel s={s} d={d} /> },
+  {
+    id: 'talent',
+    label: 'RRHH',
+    icon: '🤝',
+    show: p2,
+    render: (s, d) => (
+      <>
+        <TalentPanel s={s} d={d} />
+        <StaffPanel s={s} />
+      </>
+    ),
+  },
+  { id: 'analytics', label: 'Analytics', icon: '📊', show: p2, render: (s, d) => <AnalyticsPanel s={s} d={d} /> },
   {
     id: 'frontier',
     label: 'Seguridad',

@@ -29,16 +29,20 @@ export function tickInPlace(s: GameState, dt: number): GameState {
   tickData(s, dt);
   tickResearch(s, dt);
   tickTraining(s, dt);
-  let running = salaries(s) + gpuUpkeep(s);
-  running += tickWrapper(s, dt);
+  // Cada partida de gasto por separado, para analytics.
+  const parts: Record<string, number> = { salaries: salaries(s), gpus: gpuUpkeep(s) };
+  parts.wrapper = tickWrapper(s, dt);
   tickBenchmark(s, dt);
-  running += tickScaleup(s, dt);
-  running += tickFrontier(s, dt);
+  parts.sla = tickScaleup(s, dt);
+  parts.frontier = tickFrontier(s, dt);
+  parts.other = 0;
   for (const sys of systems) {
     const extra = sys(s, dt);
-    if (typeof extra === 'number') running += extra;
+    if (typeof extra === 'number') parts.other += extra;
     if (s.modal || s.ending) break;
   }
+  const running = Object.values(parts).reduce((a, b) => a + b, 0);
+  s.costParts = parts;
 
   // Gastos continuos
   payRunning(s, running * dt, dt);
@@ -55,7 +59,20 @@ export function tickInPlace(s: GameState, dt: number): GameState {
   s.reputation = clamp(s.reputation, 0, 100);
   s.hype = clamp(s.hype, 0, 100);
   s.expectation = clamp(s.expectation, 0, 100); // misma escala que la capacidad
+  recordHistory(s, dt);
   return s;
+}
+
+/** Guarda un punto cada HISTORY_INTERVAL s (lo dibuja analytics; se guarda aunque no lo hayas contratado). */
+function recordHistory(s: GameState, dt: number): void {
+  if (s.phase < 2) return;
+  s.historyTimer += dt;
+  if (s.historyTimer < B.HISTORY_INTERVAL) return;
+  s.historyTimer -= B.HISTORY_INTERVAL;
+  s.history = [
+    ...s.history.slice(-(B.HISTORY_MAX - 1)),
+    { t: s.t, revenue: s.revenuePerSecond, cost: s.costPerSecond, valuation: s.valuation, users: s.chat.users + s.users, money: s.money },
+  ];
 }
 
 /** Función pura: devuelve un estado nuevo. */

@@ -164,7 +164,7 @@ export function ResearchPanel({ s, d, upgrades = PHASE1_UPGRADES, children }: { 
       {s.seniorResearchers > 0 && <Row label="Sénior" tip={HELP["Sénior"]} value={s.seniorResearchers} />}
       <Row label="Ideas" tip={HELP["Ideas"]} value={fmt(Math.floor(s.ideas))} tone="accent" />
       <Btn onClick={() => d({ type: 'hireResearcher' })} disabled={s.money < cost} tip={TIPS.researcher}>
-        Contratar investigador · {money(cost)}
+        Contratar investigador · {money(cost)} (+{fmt(B.RESEARCHER_SALARY)} €/s)
       </Btn>
       {children}
       <div className="text-xs text-muted">Mejoras</div>

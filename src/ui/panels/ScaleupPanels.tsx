@@ -360,7 +360,7 @@ export function TalentPanel({ s, d }: { s: GameState; d: Dispatch }) {
     <Panel title="Talento" id="talent">
       <Row label="Investigadores" tip={HELP["Investigadores"]} value={`${s.researchers} + ${s.seniorResearchers} sénior`} />
       <Btn onClick={() => d({ type: 'hireSenior' })} disabled={s.money < cost} tip={TIPS.senior}>
-        Fichar sénior · {money(cost)}
+        Fichar sénior · {money(cost)} (+{fmt(B.SENIOR_SALARY)} €/s)
       </Btn>
       <Slider
         label="Equity repartida (del pool del 10 %)" tip={HELP["Equity repartida (del pool del 10 %)"]}

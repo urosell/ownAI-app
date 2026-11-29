@@ -17,6 +17,7 @@ export const STATION_TONE: Record<string, string> = {
   api: '#f5c542',
   chat: '#ffb84d',
   cloud: '#6aa9ff',
+  analytics: '#7fa8f0',
   hype: '#ff6fa8',
   board: '#b98cf0',
   research: '#9fd36a',
@@ -157,6 +158,19 @@ const ART: Record<string, ReactNode> = {
       <rect x="41" y="28" width="8" height="9" fill="#5b5470" {...stroke} />
       {[19.5, 24].map((x) => [29, 33].map((y) => <rect key={`${x}-${y}`} x={x} y={y} width="2.5" height="2" fill="#fff3dc" />))}
       {[33, 33].map((x, i) => <rect key={i} x={x + i * 3} y="27" width="2" height="2" fill="#fff3dc" />)}
+    </>
+  ),
+  // Panel con barras y una línea que sube
+  analytics: (
+    <>
+      <rect x="10" y="5" width="44" height="28" rx="3" fill="#2e2a3a" {...stroke} />
+      <rect x="16" y="20" width="5" height="9" fill="#5fd3bc" />
+      <rect x="24" y="15" width="5" height="14" fill="#ffb84d" />
+      <rect x="32" y="18" width="5" height="11" fill="#6aa9ff" />
+      <rect x="40" y="11" width="5" height="18" fill="#ff6fa8" />
+      <path d="M15 16l9-5 8 3 13-6" fill="none" stroke="#f5c542" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="45" cy="8" r="1.8" fill="#f5c542" />
+      <rect x="29" y="33" width="6" height="3" fill="#5b5470" {...stroke} />
     </>
   ),
   // Megáfono con ondas

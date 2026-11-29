@@ -98,6 +98,16 @@ export interface PartnerDeal {
   upfront: number; // € adelantados al firmar (se devuelven al romper)
 }
 
+/** Un punto del histórico que dibuja analytics. */
+export interface HistoryPoint {
+  t: number;
+  revenue: number; // €/s
+  cost: number; // €/s
+  valuation: number;
+  users: number;
+  money: number;
+}
+
 export interface Rival {
   id: string;
   name: string;
@@ -218,6 +228,10 @@ export interface GameState {
   marketPrice: number;
   pricingTeam: boolean; // equipo de pricing contratado (Fase 2+)
   autoPricing: boolean; // el equipo ajusta el precio de la API solo
+  analyticsTeam: boolean; // departamento de analytics contratado (Fase 2+)
+  history: HistoryPoint[];
+  historyTimer: number;
+  costParts: Record<string, number>; // €/s de gasto por partida, del último tick
   efficiency: number;
   contracts: Contract[];
   chat: ChatApp;
@@ -329,6 +343,10 @@ export function initialState(
     marketPrice: B.MARKET_PRICE_START,
     pricingTeam: false,
     autoPricing: false,
+    analyticsTeam: false,
+    history: [],
+    historyTimer: 0,
+    costParts: {},
     efficiency: 1,
     contracts: [],
     chat: { launched: false, users: 0, price: B.CHAT_PRICE_START, limit: 1, served: 1 },

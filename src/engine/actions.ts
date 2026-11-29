@@ -85,6 +85,8 @@ export type Action =
   | { type: 'firePricingTeam' }
   | { type: 'setAutoPricing'; on: boolean }
   | { type: 'launchChat' }
+  | { type: 'hireAnalytics' }
+  | { type: 'fireAnalytics' }
   | { type: 'setChatPrice'; value: number }
   | { type: 'setChatLimit'; level: number }
   | { type: 'signPartner'; id: string }
@@ -291,6 +293,16 @@ registerActions({
     if (s.pricingTeam) s.autoPricing = a.on;
   },
   launchChat: (s) => launchChat(s),
+  hireAnalytics: (s) => {
+    if (s.phase < 2 || s.analyticsTeam || !spend(s, B.ANALYTICS_COST)) return;
+    s.analyticsTeam = true;
+    addLog(s, 'success', 'Fichas un equipo de analytics. Lo primero que hacen es pedir acceso a todo y un monitor vertical.');
+  },
+  fireAnalytics: (s) => {
+    if (!s.analyticsTeam) return;
+    s.analyticsTeam = false;
+    addLog(s, 'info', 'Despides al equipo de analytics. Los dashboards siguen ahí, pero ya nadie sabe qué significan.');
+  },
   setChatPrice: (s, a) => setChatPrice(s, a.value),
   setChatLimit: (s, a) => setChatLimit(s, a.level),
   signPartner: (s, a) => signPartner(s, a.id),

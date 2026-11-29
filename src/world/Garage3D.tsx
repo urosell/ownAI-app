@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { GameState } from '../engine/state';
 import { totalTokens } from '../engine/formulas';
-import { Ball, Blob, Disc, Pill } from './clay';
+import { Arc, Ball, Blob, Disc, Pill } from './clay';
 
 type V3 = [number, number, number];
 
@@ -96,29 +96,159 @@ function Station({
 
 // ── Piezas ───────────────────────────────────────────────
 
+/** Peinados: casquete + un detalle que distingue a cada uno. */
+function Hair({ style, color, H }: { style: number; color: string; H: number }) {
+  const cap = <Ball r={0.205} position={[0, H + 0.07, -0.03]} scale={[1.02, 0.62, 1.02]} color={color} />;
+  switch (style) {
+    case 0: // Flequillo
+      return (
+        <>
+          {cap}
+          <Ball r={0.09} position={[-0.06, H + 0.13, 0.13]} scale={[1.4, 0.5, 0.7]} rotation={[0, 0, 0.3]} color={color} shadow={false} />
+        </>
+      );
+    case 1: // Moño
+      return (
+        <>
+          {cap}
+          <Ball r={0.09} position={[0, H + 0.25, -0.07]} color={color} />
+        </>
+      );
+    case 2: // Coleta
+      return (
+        <>
+          {cap}
+          <Ball r={0.04} position={[0, H + 0.06, -0.2]} color={C.pink} shadow={false} />
+          <Pill r={0.055} length={0.16} position={[0, H - 0.06, -0.23]} rotation={[0.35, 0, 0]} color={color} />
+        </>
+      );
+    case 3: // Rizos de bolitas
+      return (
+        <>
+          {Array.from({ length: 11 }, (_, k) => {
+            const a = (k / 11) * Math.PI * 2;
+            const up = k % 2 ? 0.16 : 0.1;
+            return <Ball key={k} r={0.075} position={[Math.cos(a) * 0.15, H + up, Math.sin(a) * 0.13 - 0.03]} color={color} shadow={k % 3 === 0} />;
+          })}
+          <Ball r={0.11} position={[0, H + 0.2, -0.02]} color={color} />
+        </>
+      );
+    default: // Rapado y barba
+      return (
+        <>
+          <Ball r={0.198} position={[0, H + 0.04, -0.02]} scale={[1, 0.58, 1]} color={color} />
+          <Ball r={0.13} position={[0, H - 0.1, 0.07]} scale={[1.15, 0.7, 0.85]} color={color} shadow={false} />
+        </>
+      );
+  }
+}
+
+/** Brazo-churro con mano de bolita. Pivota en el hombro. */
+function Arm({ side, shirt, skin, armRef }: { side: -1 | 1; shirt: string; skin: string; armRef: React.RefObject<THREE.Group> }) {
+  return (
+    <group ref={armRef}>
+      <Pill r={0.065} length={0.2} position={[0, -0.14, 0]} color={shirt} />
+      <Ball r={0.065} position={[0, -0.33, 0]} scale={[1, 1.1, 0.9]} color={skin} />
+      <Ball r={0.03} position={[side * -0.04, -0.3, 0.04]} color={skin} shadow={false} />
+    </group>
+  );
+}
+
 function Person({ position, i, rotY = 0, seated = false, typing = false }: { position: V3; i: number; rotY?: number; seated?: boolean; typing?: boolean }) {
   const g = useRef<THREE.Group>(null);
+  const armL = useRef<THREE.Group>(null);
+  const armR = useRef<THREE.Group>(null);
+  const eyes = useRef<THREE.Group>(null);
+  const head = useRef<THREE.Group>(null);
   const phase = i * 1.7;
   useFrame(({ clock }) => {
     if (!g.current) return;
     const t = clock.elapsedTime;
-    g.current.position.y = position[1] + (typing ? Math.abs(Math.sin(t * 9 + phase)) * 0.025 : Math.sin(t * 1.5 + phase) * 0.01);
+    g.current.position.y = position[1] + (typing ? Math.abs(Math.sin(t * 9 + phase)) * 0.012 : Math.sin(t * 1.5 + phase) * 0.01);
+    if (armL.current && armR.current) {
+      if (typing) {
+        // Brazos hacia el teclado, tecleando alternos.
+        armL.current.rotation.x = -1.25 + Math.max(0, Math.sin(t * 11 + phase)) * 0.18;
+        armR.current.rotation.x = -1.25 + Math.max(0, Math.sin(t * 11 + phase + Math.PI)) * 0.18;
+        armL.current.rotation.z = -0.15;
+        armR.current.rotation.z = 0.15;
+      } else {
+        const sw = Math.sin(t * 1.3 + phase) * 0.08;
+        armL.current.rotation.x = sw;
+        armR.current.rotation.x = -sw;
+        armL.current.rotation.z = 0.12;
+        armR.current.rotation.z = -0.12;
+      }
+    }
+    // Parpadeo de vez en cuando.
+    if (eyes.current) eyes.current.scale.y = (t + phase * 2.3) % 4.2 < 0.12 ? 0.1 : 1;
+    // Cabeceo leve: mira a los lados.
+    if (head.current) head.current.rotation.y = Math.sin(t * 0.4 + phase) * (typing ? 0.08 : 0.25);
   });
   const skin = C.skin[i % C.skin.length];
   const shirt = C.shirt[i % C.shirt.length];
   const hair = C.hair[(i * 3) % C.hair.length];
+  const cheek = '#f08a8a';
   const bodyY = seated ? 0.62 : 0.75;
+  const shoulderY = bodyY + 0.2;
+  const H = bodyY + 0.5; // centro de la cabeza
   return (
     <group ref={g} position={position} rotation={[0, rotY, 0]}>
+      {/* Cuerpo: tronco algo de pera y cuello */}
       <Pill r={0.2} length={seated ? 0.3 : 0.45} position={[0, bodyY, 0]} color={shirt} />
-      <Ball r={0.19} position={[0, bodyY + 0.48, 0]} color={skin} />
-      <Ball r={0.2} position={[0, bodyY + 0.58, -0.04]} scale={[1, 0.6, 1]} color={hair} />
-      <Ball r={0.025} position={[-0.07, bodyY + 0.5, 0.17]} color={C.dark} />
-      <Ball r={0.025} position={[0.07, bodyY + 0.5, 0.17]} color={C.dark} />
-      {!seated && (
+      <Ball r={0.07} position={[0, shoulderY + 0.13, 0]} color={skin} shadow={false} />
+      {/* Brazos */}
+      <group position={[-0.24, shoulderY, 0]}>
+        <Arm side={-1} shirt={shirt} skin={skin} armRef={armL} />
+      </group>
+      <group position={[0.24, shoulderY, 0]}>
+        <Arm side={1} shirt={shirt} skin={skin} armRef={armR} />
+      </group>
+      {/* Cabeza */}
+      <group ref={head} position={[0, 0, 0]}>
+        <Ball r={0.19} position={[0, H, 0]} color={skin} />
+        {/* Orejas */}
+        <Ball r={0.045} position={[-0.185, H, 0]} scale={[0.5, 1, 0.8]} color={skin} shadow={false} />
+        <Ball r={0.045} position={[0.185, H, 0]} scale={[0.5, 1, 0.8]} color={skin} shadow={false} />
+        {/* Ojos: blanco + pupila, parpadean */}
+        <group ref={eyes} position={[0, H + 0.02, 0]}>
+          {[-1, 1].map((sd) => (
+            <group key={sd}>
+              <Ball r={0.042} position={[sd * 0.07, 0, 0.155]} scale={[1, 1.15, 0.6]} color={C.white} shadow={false} vary={false} />
+              <Ball r={0.022} position={[sd * 0.068, -0.004, 0.18]} color={C.dark} shadow={false} vary={false} />
+              <Ball r={0.007} position={[sd * 0.062, 0.006, 0.198]} color="#ffffff" shadow={false} vary={false} />
+            </group>
+          ))}
+        </group>
+        {/* Cejas */}
+        <Pill r={0.012} length={0.045} position={[-0.07, H + 0.1, 0.165]} rotation={[0, 0, Math.PI / 2 - 0.15]} color={hair} shadow={false} />
+        <Pill r={0.012} length={0.045} position={[0.07, H + 0.1, 0.165]} rotation={[0, 0, Math.PI / 2 + 0.15]} color={hair} shadow={false} />
+        {/* Nariz, mofletes y sonrisa */}
+        <Ball r={0.034} position={[0, H - 0.025, 0.19]} scale={[1, 0.9, 0.9]} color={skin} shadow={false} />
+        <Ball r={0.036} position={[-0.115, H - 0.05, 0.135]} scale={[1, 0.7, 0.4]} rotation={[0, -0.6, 0]} color={cheek} shadow={false} vary={false} />
+        <Ball r={0.036} position={[0.115, H - 0.05, 0.135]} scale={[1, 0.7, 0.4]} rotation={[0, 0.6, 0]} color={cheek} shadow={false} vary={false} />
+        <Arc r={0.04} tube={0.011} arc={Math.PI * 0.8} position={[0, H - 0.075, 0.172]} rotation={[0.25, 0, Math.PI + Math.PI * 0.1]} color={C.dark} />
+        <Hair style={i % 5} color={hair} H={H} />
+      </group>
+      {/* Piernas */}
+      {seated ? (
         <>
-          <Pill r={0.07} length={0.3} position={[-0.09, 0.2, 0]} color={C.dark} />
-          <Pill r={0.07} length={0.3} position={[0.09, 0.2, 0]} color={C.dark} />
+          {[-0.1, 0.1].map((x) => (
+            <group key={x}>
+              <Pill r={0.085} length={0.22} position={[x, 0.5, 0.17]} rotation={[Math.PI / 2, 0, 0]} color={C.dark} />
+              <Pill r={0.075} length={0.3} position={[x, 0.26, 0.33]} color={C.dark} />
+              <Ball r={0.08} position={[x, 0.05, 0.38]} scale={[1, 0.6, 1.5]} color="#4a4560" />
+            </group>
+          ))}
+        </>
+      ) : (
+        <>
+          {[-0.09, 0.09].map((x) => (
+            <group key={x}>
+              <Pill r={0.075} length={0.3} position={[x, 0.24, 0]} color={C.dark} />
+              <Ball r={0.08} position={[x, 0.05, 0.04]} scale={[1, 0.6, 1.5]} color="#4a4560" />
+            </group>
+          ))}
         </>
       )}
     </group>

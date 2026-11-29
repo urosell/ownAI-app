@@ -237,6 +237,7 @@ export function Slider({
   onChange,
   display,
   tip,
+  disabled,
 }: {
   label: ReactNode;
   value: number;
@@ -246,16 +247,17 @@ export function Slider({
   onChange: (v: number) => void;
   display: ReactNode;
   tip?: string;
+  disabled?: boolean;
 }) {
   return (
-    <label className="flex flex-col gap-1 text-[13px]">
+    <label className={`flex flex-col gap-1 text-[13px] ${disabled ? 'opacity-60' : ''}`}>
       <span className="flex justify-between">
         <Tip text={tip} className="text-muted">
           {label}
         </Tip>
         <span>{display}</span>
       </span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      <input type="range" min={min} max={max} step={step} value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))} />
     </label>
   );
 }

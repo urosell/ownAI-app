@@ -218,6 +218,41 @@ describe('pivotar a agentes y recomprar', () => {
     expect(s.money).toBeCloseTo(1e8 - cost);
   });
 
+  it('el equipo de pricing lleva la demanda al 95 % de la capacidad, empiece donde empiece el precio', async () => {
+    const { serviceCapacity } = await import('./formulas');
+    for (const start of [B.API_PRICE_MIN, 10, B.API_PRICE_MAX]) {
+      const s = phase2();
+      s.models.push(model({ released: true, N: 7e9, baseCapability: 50 }));
+      s.activeModelId = 'm1';
+      s.gpus.datacenter = 10;
+      s.gpus.consumer = 0;
+      s.gpuAlloc = 0;
+      s.money = 1e9;
+      s.apiPrice = start;
+      applyInPlace(s, { type: 'hirePricingTeam' });
+      expect(s.pricingTeam).toBe(true);
+      expect(s.autoPricing).toBe(true);
+      run(s, 60);
+      const ratio = s.demandTps / serviceCapacity(s);
+      expect(ratio).toBeGreaterThan(0.85);
+      expect(ratio).toBeLessThan(1.05);
+    }
+  });
+
+  it('con el precio automático no se puede mover el precio a mano; apagado, sí', () => {
+    const s = phase2();
+    s.money = 1e9;
+    applyInPlace(s, { type: 'hirePricingTeam' });
+    const before = s.apiPrice;
+    applyInPlace(s, { type: 'setApiPrice', value: before * 3 });
+    expect(s.apiPrice).toBe(before);
+    applyInPlace(s, { type: 'setAutoPricing', on: false });
+    applyInPlace(s, { type: 'setApiPrice', value: before * 3 });
+    expect(s.apiPrice).toBeCloseTo(before * 3);
+    applyInPlace(s, { type: 'firePricingTeam' });
+    expect(s.pricingTeam).toBe(false);
+  });
+
   it('levantar una ronda y recomprarla nunca da dinero', async () => {
     const { buybackCost } = await import('./phases/scaleup');
     for (const dilution of [5, 14, 40, 75]) {

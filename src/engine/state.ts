@@ -190,6 +190,8 @@ export interface GameState {
   users: number;
   apiPrice: number;
   marketPrice: number;
+  pricingTeam: boolean; // equipo de pricing contratado (Fase 2+)
+  autoPricing: boolean; // el equipo ajusta el precio de la API solo
   efficiency: number;
   contracts: Contract[];
   nextContractQ: number;
@@ -295,6 +297,8 @@ export function initialState(
     users: 0,
     apiPrice: B.API_PRICE_START,
     marketPrice: B.MARKET_PRICE_START,
+    pricingTeam: false,
+    autoPricing: false,
     efficiency: 1,
     contracts: [],
     nextContractQ: 2,

@@ -591,6 +591,13 @@ function BusinessRoom({ s }: { s: GameState }) {
           <Ball r={0.07} position={[px + 0.38, 1.0, -0.4]} scale={[1.6, 0.6, 0.8]} color={C.red} />
         </group>
       ))}
+      {/* Equipo de pricing: aparece al contratarlo, con su cartelito */}
+      {s.pricingTeam && (
+        <group position={[0.1, 0, 1.2]}>
+          <Desk position={[0, 0, 0]} who={65} screen={s.autoPricing ? '#9fd36a' : '#8d8aa0'} typing={s.autoPricing} />
+          <Sign text="PRICING" position={[0, 1.42, -0.17]} size={[0.6, 0.16]} bg="#2e2a3a" ink="#9fd36a" glow={s.autoPricing ? 0.8 : 0} />
+        </group>
+      )}
       {/* Montón de monedas: ingresos */}
       {Array.from({ length: coins }, (_, k) => (
         <Disc key={k} r={0.22} h={0.06} position={[1.4 + (k % 3) * 0.05, 0.05 + k * 0.065, 1.8]} color="#f5c542" />

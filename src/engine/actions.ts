@@ -32,6 +32,7 @@ import {
 } from './phases/frontier';
 import {
   acceptContract,
+  hirePricingTeam,
   hireSenior,
   launchModel,
   promise,
@@ -79,6 +80,9 @@ export type Action =
   // fase 2
   | { type: 'buyDatacenterGpus'; n: number }
   | { type: 'setApiPrice'; value: number }
+  | { type: 'hirePricingTeam' }
+  | { type: 'firePricingTeam' }
+  | { type: 'setAutoPricing'; on: boolean }
   | { type: 'promise' }
   | { type: 'raiseRound' }
   | { type: 'buyback' }
@@ -265,7 +269,19 @@ registerActions({
     if (n > 0 && spend(s, datacenterGpuBatchCost(s, n))) s.gpus.datacenter += n;
   },
   setApiPrice: (s, a) => {
+    // Con el equipo al mando, el precio es cosa suya.
+    if (s.pricingTeam && s.autoPricing) return;
     s.apiPrice = clamp(a.value, B.API_PRICE_MIN, B.API_PRICE_MAX);
+  },
+  hirePricingTeam: (s) => hirePricingTeam(s),
+  firePricingTeam: (s) => {
+    if (!s.pricingTeam) return;
+    s.pricingTeam = false;
+    s.autoPricing = false;
+    addLog(s, 'info', 'Despides al equipo de pricing. Su hoja de cálculo se queda huérfana.');
+  },
+  setAutoPricing: (s, a) => {
+    if (s.pricingTeam) s.autoPricing = a.on;
   },
   promise: (s) => promise(s),
   raiseRound: (s) => raiseRound(s),

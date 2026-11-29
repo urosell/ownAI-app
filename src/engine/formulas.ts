@@ -401,7 +401,8 @@ export function salaries(s: GameState): number {
   return (
     (s.annotators * B.ANNOTATOR_SALARY +
       s.researchers * B.RESEARCHER_SALARY +
-      s.seniorResearchers * B.SENIOR_SALARY) *
+      s.seniorResearchers * B.SENIOR_SALARY +
+      (s.pricingTeam ? B.PRICING_TEAM_SALARY : 0)) *
     s.board.salaryMult
   );
 }

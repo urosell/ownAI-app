@@ -144,6 +144,10 @@ export const TIPS: Record<string, string> = {
   firstGpu: 'Una GPU de segunda mano con olor a minería de cripto.',
   consumerGpu: 'Más GPUs de consumo. Cada una más cara: el vendedor de Wallapop ya te conoce.',
   datacenterGpu: 'GPUs de datacenter: 4 veces más FLOP/s. Dato real: una H100 rinde unos 1e15 FLOP/s en bf16 sobre el papel.',
+  pricingTeam:
+    'Un equipo que mueve el precio de la API él solo para que la demanda llene el 95 % de tu capacidad libre: ni servidores ociosos ni usuarios esperando. Cobra un sueldo fijo.',
+  autoPricing: 'Encendido, el equipo ajusta el precio cada segundo. Apagado, vuelves a mandar tú (y siguen cobrando).',
+  firePricing: 'Dejas de pagar su sueldo y vuelves a fijar el precio a mano.',
   buyback: 'Recompras acciones al 150 % de lo que pagaría la próxima ronda por ellas (o de su valor, si es mayor). Siempre más caro que venderlas: sirve para recuperar control, no para ganar dinero.',
   cancelContract: 'Rompes el contrato ya: pagas de golpe lo que te pagaría en un trimestre, ×3. Te sale a cuenta si vas a seguir incumpliendo el SLA.',
   rent: 'GPUs en la nube: 4 veces más potentes y pagas por segundo. Dato real: la mayoría de laboratorios alquila.',

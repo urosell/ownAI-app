@@ -187,6 +187,10 @@ export const B = {
   API_PRICE_START: 10,
   API_PRICE_MIN: 0.001, // € / M tokens: rango del deslizador (×1000 por cada lado del precio inicial)
   API_PRICE_MAX: 1000,
+  PRICING_TEAM_COST: 50000, // equipo de pricing: fichaje
+  PRICING_TEAM_SALARY: 10, // €/s (como medio sénior)
+  PRICING_TARGET_UTIL: 0.95, // apunta a que la demanda llene el 95 % de la capacidad libre
+  PRICING_SPEED: 0.6, // fracción (en escala log) del camino al precio ideal que recorre cada segundo
   LATENCY_OVERLOAD: 1.2,
   LATENCY_REP_PER_SECOND: -0.05,
   VALUATION_MULT_RECOVERY: 0.002, // el mercado olvida: el multiplicador vuelve a 1 un 0,2 % por segundo

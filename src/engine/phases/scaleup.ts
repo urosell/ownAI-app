@@ -216,6 +216,29 @@ export function buyback(s: GameState): void {
   addLog(s, 'success', `Recompras un ${B.BUYBACK_STEP} % de la empresa. Los inversores aceptan encantados: les pagas un 50 % más de lo que pagarían por él hoy.`);
 }
 
+// ── Equipo de pricing ────────────────────────────────────
+
+export function hirePricingTeam(s: GameState): void {
+  if (s.phase < 2 || s.pricingTeam) return;
+  if (!spend(s, B.PRICING_TEAM_COST)) return;
+  s.pricingTeam = true;
+  s.autoPricing = true;
+  addLog(s, 'success', 'Fichas un equipo de pricing. Traen una hoja de cálculo con 40 pestañas y una frase: "elasticidad".');
+}
+
+/**
+ * El equipo mueve el precio hacia el que hace que la demanda llene el 95 % de la capacidad libre.
+ * Con demanda ∝ precio^-k, ese precio es p · (demanda / objetivo)^(1/k). Se acerca poco a poco (en escala log).
+ */
+export function tickPricing(s: GameState, demand: number, free: number, dt: number): void {
+  if (!s.pricingTeam || !s.autoPricing || demand <= 0 || free <= 0) return;
+  const target = free * B.PRICING_TARGET_UTIL;
+  const ideal = s.apiPrice * (demand / target) ** (1 / B.DEMAND_PRICE_EXP);
+  const k = Math.min(1, dt * B.PRICING_SPEED);
+  const next = Math.exp(Math.log(s.apiPrice) + (Math.log(ideal) - Math.log(s.apiPrice)) * k);
+  s.apiPrice = clamp(next, B.API_PRICE_MIN, B.API_PRICE_MAX);
+}
+
 // ── Talento ──────────────────────────────────────────────
 
 export function hireSenior(s: GameState): void {
@@ -359,6 +382,7 @@ export function tickScaleup(s: GameState, dt: number): number {
   s.servedTps = served + (capacity - Math.max(0, free));
   s.demandTps = demand + reservedTps(s);
   earn(s, (served * s.apiPrice * B.TOKEN_SECONDS_PER_REAL_SECOND * dt) / 1e6);
+  tickPricing(s, demand, Math.max(0, free), dt);
   const overloaded = demand > Math.max(0, free) * B.LATENCY_OVERLOAD && demand > 0;
   if (overloaded) {
     s.reputation = clamp(s.reputation + B.LATENCY_REP_PER_SECOND * dt, 0, 100);

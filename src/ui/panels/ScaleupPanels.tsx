@@ -31,7 +31,7 @@ import { buybackCost, canBuyback, canRaise, contractCancelFee, launchBlockedReas
 import type { GameState } from '../../engine/state';
 import { BOARD_OPTIONS, TIPS } from '../../content/text';
 import { ModalFrame } from '../Modal';
-import { Bar, Btn, Panel, Row, Slider, Small, Tip, Warn } from '../kit';
+import { Bar, Btn, Panel, Row, Slider, Small, Tip, Toggle, Warn } from '../kit';
 import { AllocControl } from './GaragePanels';
 import { PBreakdown, RunView } from './TrainingPanel';
 import { HELP, HELP_HEADINGS } from '../../content/help';
@@ -237,19 +237,38 @@ export function ApiPanel({ s, d }: { s: GameState; d: Dispatch }) {
   const capacity = serviceCapacity(s);
   const margin = s.revenuePerSecond - s.costPerSecond;
   const m = activeModel(s);
+  const auto = s.pricingTeam && s.autoPricing;
   return (
     <Panel title="API" id="api">
       <Slider
-        label="Tu precio" tip={HELP["Tu precio"]}
+        label={auto ? 'Tu precio (lo lleva el equipo)' : 'Tu precio'}
+        tip={HELP["Tu precio"]}
         value={Math.log10(s.apiPrice)}
         min={Math.log10(B.API_PRICE_MIN)}
         max={Math.log10(B.API_PRICE_MAX)}
         step={0.01}
         onChange={(v) => d({ type: 'setApiPrice', value: Number((10 ** v).toPrecision(3)) })}
         display={`${price(s.apiPrice)} € / M tokens`}
+        disabled={auto}
       />
+      {/* Equipo de pricing: ajusta el precio para que la demanda llene la capacidad. */}
+      {s.pricingTeam ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <Toggle checked={s.autoPricing} onChange={(on) => d({ type: 'setAutoPricing', on })} tip={TIPS.autoPricing}>
+            Precio automático
+          </Toggle>
+          <span className="text-xs text-muted">Equipo de pricing · −{fmt(B.PRICING_TEAM_SALARY)} €/s</span>
+          <Btn small onClick={() => d({ type: 'firePricingTeam' })} tip={TIPS.firePricing}>
+            Despedir
+          </Btn>
+        </div>
+      ) : (
+        <Btn onClick={() => d({ type: 'hirePricingTeam' })} disabled={s.money < B.PRICING_TEAM_COST} tip={TIPS.pricingTeam}>
+          Contratar equipo de pricing · {money(B.PRICING_TEAM_COST)} (+{fmt(B.PRICING_TEAM_SALARY)} €/s)
+        </Btn>
+      )}
       {/* Ajuste fino: el deslizador es logarítmico y a veces salta demasiado. */}
-      <div className="flex flex-wrap gap-1.5">
+      {!auto && <div className="flex flex-wrap gap-1.5">
         {(
           [
             ['÷2', 0.5],
@@ -270,7 +289,7 @@ export function ApiPanel({ s, d }: { s: GameState; d: Dispatch }) {
         <Btn small onClick={() => d({ type: 'setApiPrice', value: s.marketPrice })} disabled={s.apiPrice === s.marketPrice}>
           = mercado
         </Btn>
-      </div>
+      </div>}
       <Row label="Precio de mercado" tip={HELP["Precio de mercado"]} value={`${price(s.marketPrice)} € / M tokens`} />
       <Row
         label="Demanda / capacidad" tip={HELP["Demanda / capacidad"]}

@@ -367,6 +367,17 @@ export function roundAmount(s: GameState): number {
   return B.ROUND_FRACTION * s.valuation * (s.board.truthRoundBonus ? B.BOARD_TRUTH_ROUND_MULT : 1);
 }
 
+/** Puntos de dilución que añade la próxima ronda (los inversores se quedan una parte de lo que aún es tuyo). */
+export function roundDilution(s: GameState): number {
+  return B.ROUND_DILUTION * (1 - s.dilution / 100);
+}
+
+/** € que pagaría la próxima ronda por cada punto de la empresa (suele ir con prima sobre la valoración). */
+export function roundPricePerPoint(s: GameState): number {
+  const pts = roundDilution(s);
+  return pts > 0 ? roundAmount(s) / pts : 0;
+}
+
 // ── Rivales ──────────────────────────────────────────────
 
 export function rivalCapability(r: { capMax: number; r: number; t0: number; bornAt: number }, t: number): number {

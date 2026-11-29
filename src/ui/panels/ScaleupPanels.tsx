@@ -18,6 +18,7 @@ import {
   ownedGpus,
   rentLimit,
   roundAmount,
+  roundDilution,
   scalingEfficiency,
   seniorCost,
   serviceCapacity,
@@ -180,7 +181,7 @@ export function HypePanel({ s, d }: { s: GameState; d: Dispatch }) {
       </Btn>
       <Row label="Dilución" tip={HELP["Dilución"]} value={`${fmt(s.dilution, { decimals: 0 })} %`} />
       <Btn onClick={() => d({ type: 'raiseRound' })} disabled={!!roundBlock} tip={roundBlock ?? TIPS.round}>
-        Levantar ronda · {money(roundAmount(s))} por {fmt(B.ROUND_DILUTION * (1 - s.dilution / 100), { decimals: 0 })} %
+        Levantar ronda · {money(roundAmount(s))} por {fmt(roundDilution(s), { decimals: 0 })} %
       </Btn>
       {s.dilution >= B.BUYBACK_STEP && (
         <Btn onClick={() => d({ type: 'buyback' })} disabled={!!canBuyback(s)} tip={canBuyback(s) ?? TIPS.buyback}>

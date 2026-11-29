@@ -16,6 +16,8 @@ import {
   reservedTps,
   rivalCapability,
   roundAmount,
+  roundDilution,
+  roundPricePerPoint,
   seniorCost,
   serviceCapacity,
   trainingCost,
@@ -176,7 +178,7 @@ export function canRaise(s: GameState): string | null {
 export function raiseRound(s: GameState): void {
   if (canRaise(s)) return;
   const amount = roundAmount(s);
-  const add = B.ROUND_DILUTION * (1 - s.dilution / 100);
+  const add = roundDilution(s);
   s.money += amount;
   s.dilution = Math.min(100, s.dilution + add);
   s.board.truthRoundBonus = false;
@@ -191,8 +193,13 @@ export function raiseRound(s: GameState): void {
 }
 
 /** Recomprar acciones: 1 % de la empresa al 150 % de lo que vale hoy. */
+/**
+ * Recomprar cuesta un 50 % más que lo que vale ese punto: o su valor de mercado, o lo que pagaría
+ * la próxima ronda por él (que lleva prima), lo que sea mayor. Así vender y recomprar nunca da dinero.
+ */
 export function buybackCost(s: GameState): number {
-  return (B.BUYBACK_STEP / 100) * s.valuation * B.BUYBACK_PREMIUM;
+  const perPoint = Math.max(s.valuation / 100, roundPricePerPoint(s));
+  return B.BUYBACK_STEP * perPoint * B.BUYBACK_PREMIUM;
 }
 
 export function canBuyback(s: GameState): string | null {
@@ -206,7 +213,7 @@ export function canBuyback(s: GameState): string | null {
 export function buyback(s: GameState): void {
   if (canBuyback(s) || !spend(s, buybackCost(s))) return;
   s.dilution = Math.max(0, s.dilution - B.BUYBACK_STEP);
-  addLog(s, 'success', `Recompras un ${B.BUYBACK_STEP} % de la empresa. Los inversores aceptan encantados: les pagas un 50 % más de lo que vale.`);
+  addLog(s, 'success', `Recompras un ${B.BUYBACK_STEP} % de la empresa. Los inversores aceptan encantados: les pagas un 50 % más de lo que pagarían por él hoy.`);
 }
 
 // ── Talento ──────────────────────────────────────────────

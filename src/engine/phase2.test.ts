@@ -210,9 +210,37 @@ describe('pivotar a agentes y recomprar', () => {
     s.dilution = 10;
     s.money = 1e8;
     const cost = buybackCost(s);
-    expect(cost).toBeCloseTo(0.01 * 1e9 * 1.5);
+    // La ronda pagaría 0,2·V por 13,5 puntos: ese precio por punto (con prima) supera al de mercado.
+    const roundPerPoint = (B.ROUND_FRACTION * 1e9) / (B.ROUND_DILUTION * 0.9);
+    expect(cost).toBeCloseTo(roundPerPoint * 1.5);
     applyInPlace(s, { type: 'buyback' });
     expect(s.dilution).toBeCloseTo(9);
     expect(s.money).toBeCloseTo(1e8 - cost);
+  });
+
+  it('levantar una ronda y recomprarla nunca da dinero', async () => {
+    const { buybackCost } = await import('./phases/scaleup');
+    for (const dilution of [5, 14, 40, 75]) {
+      for (const bonus of [false, true]) {
+        const s = phase2();
+        s.valuation = 2e8;
+        s.dilution = dilution;
+        s.board.truthRoundBonus = bonus;
+        s.money = 1e12;
+        s.timed.roundReadyAt = 0;
+        const before = s.money;
+        applyInPlace(s, { type: 'raiseRound' });
+        const points = s.dilution - dilution;
+        expect(points).toBeGreaterThan(0);
+        // Recompra punto a punto los mismos puntos que acabas de vender.
+        let paid = 0;
+        for (let k = 0; k < Math.ceil(points); k++) {
+          paid += buybackCost(s);
+          applyInPlace(s, { type: 'buyback' });
+        }
+        expect(s.money - before).toBeLessThan(0);
+        expect(paid).toBeGreaterThan(0);
+      }
+    }
   });
 });

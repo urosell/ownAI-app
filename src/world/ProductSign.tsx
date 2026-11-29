@@ -205,7 +205,7 @@ function Bulbs({ users }: { users: number }) {
       else if ((d -= W) < H) p = [W / 2, H / 2 - d, 0];
       else if ((d -= H) < W) p = [W / 2 - d, -H / 2, 0];
       else p = [-W / 2, -H / 2 + (d - W), 0];
-      pts.push([p[0] * 1.04, p[1] * 1.08, 0.09]);
+      pts.push([p[0] * 1.04, p[1] * 1.08, 0.15]);
     }
     return pts;
   }, []);
@@ -246,7 +246,8 @@ export function ProductSign({ niche, users, position, rotY = 0 }: { niche: Niche
       <Blob size={[W - 0.4, 0.08, 0.08]} position={[0, 0.5, -0.05]} color="#9a6a3e" radius={0.03} />
       {/* Marco y lámina */}
       <Blob size={[W + 0.16, H + 0.16, 0.12]} position={[0, BOARD_Y, 0]} color="#c8925a" radius={0.05} />
-      <mesh position={[0, BOARD_Y, 0.065]} material={faceMat}>
+      {/* La lámina va algo separada: la plastilina del marco ondula y, pegada, se comía media cara del cartel. */}
+      <mesh position={[0, BOARD_Y, 0.13]} material={faceMat}>
         <planeGeometry args={[W, H]} />
       </mesh>
       <Bulbs users={users} />

@@ -7,6 +7,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { GameState } from '../engine/state';
 import { totalTokens } from '../engine/formulas';
 import { Arc, Ball, Blob, Disc, Pill } from './clay';
+import { ProductSign } from './ProductSign';
 
 type V3 = [number, number, number];
 
@@ -30,6 +31,11 @@ const C = {
   hair: ['#2e2a3a', '#7a4a2a', '#d9b25f', '#a33b2a', '#4a4a4a'],
 };
 
+/** Desde dónde mira la cámara en las estaciones que no van bien con el ángulo por defecto (p. ej. la lámpara tapa). */
+const FOCUS_OFFSET: Record<string, V3> = {
+  door: [3.6, 1.8, 7.4],
+};
+
 /** Dónde mira la cámara al abrir cada estación. */
 export const FOCUS: Record<string, V3> = {
   pc: [1.2, 1.2, 1.0],
@@ -38,7 +44,7 @@ export const FOCUS: Record<string, V3> = {
   data: [4.9, 0.8, 2.6],
   posters: [-5.6, 2.8, -0.6],
   whiteboard: [0, 2.6, -3.6],
-  door: [-3.6, 1.6, -3.4],
+  door: [-3.2, 1.9, -2.9],
 };
 
 // ── Interacción ──────────────────────────────────────────
@@ -349,7 +355,6 @@ function Room({ s, onSelect }: { s: GameState; onSelect: (id: string) => void })
   const annotators = Math.min(6, s.annotators);
   const tokens = totalTokens(s);
   const boxes = p1 ? Math.max(tokens > 0 ? 1 : 0, Math.min(6, Math.ceil(Math.log10(tokens + 1) - 5))) : 0;
-  const queue = Math.min(8, Math.ceil(s.users / 125));
   const ideas = Math.min(12, Math.floor(s.ideas / 5));
   const note = s.money < 100 ? C.red : s.money < 1000 ? C.amber : '#9fd36a';
   const posters = Math.min(5, s.marketing);
@@ -362,16 +367,14 @@ function Room({ s, onSelect }: { s: GameState; onSelect: (id: string) => void })
       <Blob size={[12, 5, 0.4]} position={[0, 2.5, -4]} color={C.wallBack} radius={0.15} />
       <Blob size={[0.4, 5, 8]} position={[-6, 2.5, 0]} color={C.wallLeft} radius={0.15} />
 
-      {/* Puerta del garaje → producto (usuarios haciendo cola) */}
-      <Station id="door" label="Producto" enabled={p1} labelAt={[-3.6, 3.6, -3.4]} onSelect={onSelect}>
+      {/* Puerta del garaje → producto (cartel publicitario del nicho elegido) */}
+      <Station id="door" label="Producto" enabled={p1} labelAt={[-3.6, 3.7, -2.9]} onSelect={onSelect}>
         <group position={[-3.6, 0, -3.75]}>
           {Array.from({ length: 6 }, (_, k) => (
             <Blob key={k} size={[2.8, 0.48, 0.14]} position={[0, 0.3 + k * 0.5, 0]} color={k % 2 ? '#b7b1c4' : '#c9c3d4'} radius={0.06} />
           ))}
         </group>
-        {Array.from({ length: queue }, (_, k) => (
-          <Person key={k} i={k + 3} position={[-4.6 + (k % 4) * 0.65, 0, -2.7 + Math.floor(k / 4) * 0.7]} rotY={0.2} />
-        ))}
+        {(p1 || s.niche) && <ProductSign niche={s.niche} users={s.users} position={[-3.6, 0, -2.9]} rotY={0.42} />}
       </Station>
 
       {/* Pósters de marketing en la pared izquierda */}
@@ -469,7 +472,7 @@ function CameraRig({ selected, glance, mobile }: { selected: string | null; glan
     anim.current -= dt;
     const f = FOCUS[focus ?? ''];
     const target = f ? new THREE.Vector3(...f) : home.target.clone();
-    const pos = f ? target.clone().add(new THREE.Vector3(3.2, 3.0, 5.2).multiplyScalar(mobile ? 1.5 : 1)) : home.pos.clone();
+    const pos = f ? target.clone().add(new THREE.Vector3(...(FOCUS_OFFSET[focus ?? ""] ?? [3.2, 3.0, 5.2])).multiplyScalar(mobile ? 1.5 : 1)) : home.pos.clone();
     if (f && selected) {
       if (mobile) {
         // El cajón tapa la mitad de abajo: bajamos el punto de mira para que el objeto quede arriba.

@@ -214,7 +214,7 @@ export function Blob({
   const col = vary && !emissive ? knead(color, position) : color;
   const mat = useMemo(() => clay(col, emissive, glow), [col, emissive, glow]);
   return (
-    <RoundedBox args={size} radius={r} smoothness={4} position={position} rotation={rotation} material={mat} castShadow receiveShadow />
+    <RoundedBox args={size} radius={r} smoothness={3} position={position} rotation={rotation} material={mat} castShadow receiveShadow />
   );
 }
 
@@ -237,7 +237,7 @@ export function Ball({
 }) {
   const col = vary ? knead(color, position) : color;
   const mat = useMemo(() => clay(col), [col]);
-  const seg = r < 0.06 ? [12, 9] : [24, 18];
+  const seg = r < 0.06 ? [10, 8] : r < 0.25 ? [16, 12] : [22, 16];
   return (
     <mesh position={position} rotation={rotation} scale={scale} material={mat} castShadow={shadow} receiveShadow>
       <sphereGeometry args={[r, seg[0], seg[1]]} />

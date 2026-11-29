@@ -130,10 +130,10 @@ export const STATIONS: Station[] = [
             <ArchitectureButton s={s} d={d} />
           </ResearchPanel>
         )}
-        <TalentPanel s={s} d={d} />
       </>
     ),
   },
+  { id: 'talent', label: 'RRHH', icon: '🤝', show: p2, render: (s, d) => <TalentPanel s={s} d={d} /> },
   {
     id: 'frontier',
     label: 'Seguridad',

@@ -10,8 +10,8 @@ import { startLoop, useGame } from './store';
 import { TopBar } from './TopBar';
 import type { Dispatch } from './types';
 
-// three.js pesa: solo se descarga cuando hace falta el garaje 3D.
-const Garage3D = lazy(() => import('../world/Garage3D'));
+// three.js pesa: solo se descarga cuando hace falta el mundo 3D (garaje y campus).
+const World3D = lazy(() => import('../world/World3D'));
 
 function caption(s: GameState): string {
   const scene = SCENES[sceneForPhase(s.phase)];
@@ -33,7 +33,7 @@ class Fallback3D extends Component<{ fallback: ReactNode; children: ReactNode },
 
 function World({ s, selected, onSelect }: { s: GameState; selected: string | null; onSelect: (id: string) => void }) {
   const manifest = useGame((x) => x.manifest);
-  // Oficina y campus: escena antigua hasta que tengan su versión 3D.
+  // Fase 3 en adelante: escena antigua hasta que tenga su versión 3D.
   const flat = (
     <div className="absolute inset-0 grid place-items-center p-3">
       <div className="w-full max-w-[1100px] border-2 border-line">
@@ -41,11 +41,11 @@ function World({ s, selected, onSelect }: { s: GameState; selected: string | nul
       </div>
     </div>
   );
-  if (s.phase <= 1) {
+  if (s.phase <= 2) {
     return (
       <Fallback3D fallback={flat}>
         <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-muted">Amasando la plastilina…</div>}>
-          <Garage3D s={s} selected={selected} onSelect={onSelect} />
+          <World3D s={s} selected={selected} onSelect={onSelect} />
         </Suspense>
       </Fallback3D>
     );

@@ -301,10 +301,12 @@ export interface SceneConfig {
   fog: [number, number];
 }
 
+/** Segundos que le quedan a la animación automática de la cámara. Si el jugador mueve la cámara, se corta. */
+export const rigAnim = { left: 0 };
+
 /** Lleva la cámara hacia la estación abierta y la devuelve al cerrar. */
 export function CameraRig({ cfg, selected, glance, mobile }: { cfg: SceneConfig; selected: string | null; glance: string | null; mobile: boolean }) {
   const { camera, controls, size } = useThree() as unknown as { camera: THREE.PerspectiveCamera; controls: OrbitControlsImpl | null; size: { width: number; height: number } };
-  const anim = useRef(2);
   const aspect = size.width / Math.max(1, size.height);
   // Distancia para que quepa toda la escena aunque la pantalla sea estrecha.
   const home = useMemo(() => {
@@ -316,12 +318,12 @@ export function CameraRig({ cfg, selected, glance, mobile }: { cfg: SceneConfig;
   }, [aspect, camera.fov, cfg]);
   const focus = glance ?? selected;
   useEffect(() => {
-    anim.current = 1.4;
+    rigAnim.left = 1.4;
     if (controls) controls.maxDistance = Math.max(18, home.dist + 4);
   }, [focus, home, controls]);
   useFrame((_, dt) => {
-    if (!controls || anim.current <= 0) return;
-    anim.current -= dt;
+    if (!controls || rigAnim.left <= 0) return;
+    rigAnim.left -= dt;
     const f = cfg.focus[focus ?? ''];
     const target = f ? new THREE.Vector3(...f) : home.target.clone();
     const off = new THREE.Vector3(...((focus ? cfg.focusOffsetFor?.[focus] : undefined) ?? cfg.focusOffset)).multiplyScalar(mobile ? 1.5 : 1);
@@ -383,34 +385,58 @@ export function KeyboardPan({ cfg }: { cfg: SceneConfig }) {
       window.removeEventListener('blur', clear);
     };
   }, []);
+  // El ratón (arrastrar con el botón derecho) también corta la animación automática.
+  useEffect(() => {
+    if (!controls) return;
+    const stop = () => {
+      rigAnim.left = 0;
+    };
+    controls.addEventListener('start', stop);
+    return () => controls.removeEventListener('start', stop);
+  }, [controls]);
   const fwd = useMemo(() => new THREE.Vector3(), []);
   const right = useMemo(() => new THREE.Vector3(), []);
-  const move = useMemo(() => new THREE.Vector3(), []);
-  useFrame((_, dt) => {
+  const want = useMemo(() => new THREE.Vector3(), []);
+  const vel = useMemo(() => new THREE.Vector3(), []);
+  useFrame((_, rawDt) => {
+    if (!controls) return;
+    const dt = Math.min(rawDt, 0.1); // con pocos FPS no debe ir a cámara lenta
     const k = keys.current;
-    if (!controls || k.size === 0) return;
     // Direcciones sobre el suelo según hacia dónde mira la cámara.
     camera.getWorldDirection(fwd);
     fwd.y = 0;
     fwd.normalize();
     right.crossVectors(fwd, camera.up).normalize();
-    move.set(0, 0, 0);
+    want.set(0, 0, 0);
     for (const code of k) {
       const d = PAN_KEYS[code];
-      if (d === 'ArrowUp') move.add(fwd);
-      else if (d === 'ArrowDown') move.sub(fwd);
-      else if (d === 'ArrowRight') move.add(right);
-      else if (d === 'ArrowLeft') move.sub(right);
+      if (d === 'ArrowUp') want.add(fwd);
+      else if (d === 'ArrowDown') want.sub(fwd);
+      else if (d === 'ArrowRight') want.add(right);
+      else if (d === 'ArrowLeft') want.sub(right);
     }
-    if (move.lengthSq() === 0) return;
-    move.normalize().multiplyScalar(cfg.panSpeed * Math.min(dt, 0.05));
-    // Que el punto de mira no salga de la escena.
+    if (want.lengthSq() > 0) {
+      rigAnim.left = 0;
+      // Más rápido cuanto más lejos está la cámara: de lejos se recorre la escena en un par de segundos.
+      const dist = camera.position.distanceTo(controls.target);
+      want.normalize().multiplyScalar(Math.max(cfg.panSpeed, dist * 0.9));
+    }
+    // Arranca y frena con suavidad en vez de a golpes.
+    vel.lerp(want, Math.min(1, dt * 12));
+    if (vel.lengthSq() < 1e-4 && want.lengthSq() === 0) vel.set(0, 0, 0);
     const t = controls.target;
-    const nx = THREE.MathUtils.clamp(t.x + move.x, cfg.bounds.x[0], cfg.bounds.x[1]);
-    const nz = THREE.MathUtils.clamp(t.z + move.z, cfg.bounds.z[0], cfg.bounds.z[1]);
-    move.set(nx - t.x, 0, nz - t.z);
-    t.add(move);
-    camera.position.add(move);
+    const mx = vel.x * dt;
+    const mz = vel.z * dt;
+    // Que el punto de mira no salga de la escena (vale también para el arrastre con el ratón).
+    const nx = THREE.MathUtils.clamp(t.x + mx, cfg.bounds.x[0], cfg.bounds.x[1]);
+    const nz = THREE.MathUtils.clamp(t.z + mz, cfg.bounds.z[0], cfg.bounds.z[1]);
+    const dx = nx - t.x;
+    const dz = nz - t.z;
+    if (dx === 0 && dz === 0) return;
+    t.x += dx;
+    t.z += dz;
+    camera.position.x += dx;
+    camera.position.z += dz;
     controls.update();
   });
   return null;

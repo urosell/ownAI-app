@@ -1,5 +1,6 @@
 // Lienzo 3D único: elige la escena de plastilina según la fase (garaje o campus) y monta luces, cámara y controles.
 import { OrbitControls } from '@react-three/drei';
+import { MOUSE, TOUCH } from 'three';
 import { Canvas, useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
 import type { GameState } from '../engine/state';
@@ -21,7 +22,12 @@ function Rig({ cfg, glance, selected, mobile }: { cfg: SceneConfig; glance: stri
     <>
       <OrbitControls
         makeDefault
-        enablePan={false}
+        // Botón izquierdo: girar · derecho: mover · rueda: zoom. En móvil, dos dedos mueven y hacen zoom.
+        enablePan
+        screenSpacePanning={false}
+        panSpeed={1.2}
+        mouseButtons={{ LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN }}
+        touches={{ ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN }}
         minDistance={cfg.orbit.minDistance}
         minPolarAngle={cfg.orbit.minPolar}
         maxPolarAngle={cfg.orbit.maxPolar}

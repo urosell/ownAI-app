@@ -5,6 +5,7 @@ import { SCENES, sceneForPhase } from '../scene/scenes';
 import { EndingScreen } from './EndingScreen';
 import { Modals } from './Modal';
 import { BoardModal } from './panels/ScaleupPanels';
+import { StationArt, STATION_TONE } from './StationArt';
 import { stationFor, STATIONS, visibleStations } from './stations';
 import { startLoop, useGame } from './store';
 import { TopBar } from './TopBar';
@@ -56,27 +57,34 @@ function World({ s, selected, onSelect }: { s: GameState; selected: string | nul
 function Dock({ s, selected, onSelect }: { s: GameState; selected: string | null; onSelect: (id: string) => void }) {
   const list = visibleStations(s);
   return (
-    <nav aria-label="Estaciones" className="shrink-0 border-t-2 border-line bg-panel overflow-x-auto">
-      <ul className="flex gap-1 m-0 p-1.5 list-none min-w-max mx-auto w-fit">
+    <nav aria-label="Estaciones" className="shrink-0 border-t-2 border-line bg-panel overflow-x-auto [scrollbar-width:thin] [scrollbar-color:#5b5470_transparent]">
+      <ul className="flex justify-center gap-2 m-0 px-3 py-2.5 list-none min-w-max w-full">
         {list.map((st) => {
           const on = st.id === selected;
+          const tone = STATION_TONE[st.id] ?? '#a7a1b8';
           const badge = st.id === 'pc' || st.id === 'inbox' ? s.queue.length : 0;
           return (
-            <li key={st.id}>
+            <li key={st.id} className="flex-1 min-w-[112px] max-w-[160px]">
               <button
                 type="button"
                 onClick={() => onSelect(on ? '' : st.id)}
                 aria-pressed={on}
-                className={`relative flex flex-col items-center gap-0.5 min-w-16 px-2 py-1.5 rounded-lg border-2 cursor-pointer text-[11px] ${
-                  on ? 'border-amber bg-amber/10 text-amber' : 'border-transparent bg-transparent text-ink hover:border-line-2'
+                style={{ borderColor: on ? tone : undefined, ['--tone' as string]: tone }}
+                className={`group relative w-full flex flex-col items-stretch gap-1.5 p-1.5 pb-2 rounded-xl border-2 cursor-pointer transition-[transform,border-color,background-color] duration-150 ${
+                  on ? 'bg-[#2a2638] -translate-y-0.5 shadow-[0_4px_0_0_var(--tone)]' : 'border-line bg-[#191621] hover:border-line-2 hover:-translate-y-0.5'
                 }`}
               >
-                <span className="text-lg leading-none" aria-hidden>
-                  {st.icon}
+                <span
+                  className="block h-16 rounded-lg px-1.5 py-1"
+                  style={{ background: `color-mix(in srgb, ${tone} ${on ? 32 : 18}%, #1f1c29)` }}
+                >
+                  <StationArt id={st.id} />
                 </span>
-                {st.label}
+                <span className={`text-[12px] leading-tight font-semibold text-center truncate ${on ? 'text-ink' : 'text-muted group-hover:text-ink'}`}>{st.label}</span>
                 {badge > 0 && (
-                  <span className="absolute top-0.5 right-1 min-w-4 h-4 px-1 rounded-full bg-bad text-[#1a0606] text-[10px] grid place-items-center">{badge > 99 ? '99+' : badge}</span>
+                  <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-bad text-[#1a0606] text-[11px] font-bold grid place-items-center border-2 border-panel">
+                    {badge > 99 ? '99+' : badge}
+                  </span>
                 )}
               </button>
             </li>

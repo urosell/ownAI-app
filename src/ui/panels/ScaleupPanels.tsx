@@ -21,7 +21,6 @@ import {
   roundDilution,
   scalingEfficiency,
   seniorCost,
-  serviceCapacity,
   totalFlops,
   trainingDuration,
   trainingFlopsPerSecond,
@@ -234,7 +233,6 @@ export function DatacenterComputePanel({ s, d }: { s: GameState; d: Dispatch }) 
 }
 
 export function ApiPanel({ s, d }: { s: GameState; d: Dispatch }) {
-  const capacity = serviceCapacity(s);
   const margin = s.revenuePerSecond - s.costPerSecond;
   const m = activeModel(s);
   const auto = s.pricingTeam && s.autoPricing;
@@ -292,9 +290,9 @@ export function ApiPanel({ s, d }: { s: GameState; d: Dispatch }) {
       </div>}
       <Row label="Precio de mercado" tip={HELP["Precio de mercado"]} value={`${price(s.marketPrice)} € / M tokens`} />
       <Row
-        label="Demanda / capacidad" tip={HELP["Demanda / capacidad"]}
-        value={`${fmt(s.demandTps)} / ${fmt(capacity)} tok/s`}
-        tone={s.demandTps > capacity * B.LATENCY_OVERLOAD ? 'warn' : undefined}
+        label="Demanda / servido" tip={HELP["Demanda / capacidad"]}
+        value={`${fmt(s.channels.api.demand)} / ${fmt(s.channels.api.served)} tok/s`}
+        tone={s.channels.api.demand > s.channels.api.served * B.LATENCY_OVERLOAD ? 'warn' : undefined}
       />
       <Row label="Margen" tip={HELP["Margen"]} value={`${margin >= 0 ? '+' : ''}${fmt(margin)} €/s`} tone={margin >= 0 ? 'good' : 'bad'} />
       <Row label="Modelo servido" tip={HELP["Modelo servido"]} value={m ? `${m.name} · cap. ${fmt(activeCapability(s), { decimals: 0 })}` : '—'} />

@@ -1,29 +1,28 @@
 // Fase 2 · Scale-up: API e inferencia, hype y expectativas, valoración, rondas, talento,
 // contratos enterprise, rivales y post-entrenamiento.
 import { B } from '../balance';
-import { earn, spend } from '../economy';
+import { spend } from '../economy';
 import { dropMarketPrice } from '../events';
 import {
   activeCapability,
   activeModel,
-  apiDemand,
   canLaunch,
   clamp,
   computeC,
   hypeMult,
   modelCapability,
   myRank,
-  reservedTps,
   rivalCapability,
+  serviceCapacity,
   roundAmount,
   roundDilution,
   roundPricePerPoint,
   seniorCost,
-  serviceCapacity,
   trainingCost,
   valuationOf,
 } from '../formulas';
 import { addLog } from '../log';
+import { tickChannels } from './channels';
 import { myBoardCapability, QUARTER_HOOKS } from '../board';
 import { enterPhase, PHASE_SETUP } from '../phase';
 import { chance, pick, rand, randInt, randRange } from '../rng';
@@ -360,39 +359,20 @@ export function tickScaleup(s: GameState, dt: number): number {
   for (const c of s.contracts) if (!c.accepted) c.remaining -= dt;
   s.contracts = s.contracts.filter((c) => c.accepted || c.remaining > 0);
 
-  // Inferencia
-  const capacity = serviceCapacity(s);
-  const demand = apiDemand(s);
-  const cap = activeCapability(s);
-  let penalty = 0;
-  let free = capacity;
-  for (const c of s.contracts.filter((x) => x.accepted)) {
-    const okCap = cap >= c.minCapability;
-    const served = okCap ? Math.min(free, c.tokensPerSecond) : 0;
-    free -= served;
-    const frac = c.tokensPerSecond > 0 ? served / c.tokensPerSecond : 1;
-    earn(s, c.revenuePerSecond * frac * dt);
-    if (frac < 0.999) {
-      const lost = c.revenuePerSecond * (1 - frac);
-      penalty += lost * B.CONTRACT_SLA_PENALTY;
-      c.breached += lost * B.CONTRACT_SLA_PENALTY * dt;
+  // Inferencia: contratos, app de chat, partners de nube y API se reparten la capacidad.
+  const penalty = tickChannels(s, dt, (demand, free) => {
+    tickPricing(s, demand, free, dt);
+    const overloaded = demand > free * B.LATENCY_OVERLOAD && demand > 0;
+    if (overloaded) {
+      s.reputation = clamp(s.reputation + B.LATENCY_REP_PER_SECOND * dt, 0, 100);
+      if (!s.latencyWarned) {
+        s.latencyWarned = true;
+        addLog(s, 'fail', 'Latencia disparada: la demanda de la API supera lo que le queda de capacidad. Usuarios viendo un spinner.');
+      }
+    } else {
+      s.latencyWarned = false;
     }
-  }
-  const served = Math.min(Math.max(0, free), demand);
-  s.servedTps = served + (capacity - Math.max(0, free));
-  s.demandTps = demand + reservedTps(s);
-  earn(s, (served * s.apiPrice * B.TOKEN_SECONDS_PER_REAL_SECOND * dt) / 1e6);
-  tickPricing(s, demand, Math.max(0, free), dt);
-  const overloaded = demand > Math.max(0, free) * B.LATENCY_OVERLOAD && demand > 0;
-  if (overloaded) {
-    s.reputation = clamp(s.reputation + B.LATENCY_REP_PER_SECOND * dt, 0, 100);
-    if (!s.latencyWarned) {
-      s.latencyWarned = true;
-      addLog(s, 'fail', 'Latencia disparada: la demanda supera lo que puedes servir. Usuarios viendo un spinner.');
-    }
-  } else {
-    s.latencyWarned = false;
-  }
+  });
 
   // Hype, expectativas y valoración
   s.hype = Math.max(0, s.hype - s.hype * B.HYPE_DECAY * dt);

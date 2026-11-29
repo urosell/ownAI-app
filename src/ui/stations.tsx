@@ -18,6 +18,7 @@ import {
   TalentPanel,
 } from './panels/ScaleupPanels';
 import { TrainingPanel } from './panels/TrainingPanel';
+import { CapacityPanel, ChatPanel, PartnersPanel } from './panels/ChannelPanels';
 import { LogPanel } from './LogPanel';
 import { DEBUG, DebugPanel, SaveBar } from './DebugPanel';
 import type { Dispatch } from './types';
@@ -98,11 +99,14 @@ export const STATIONS: Station[] = [
     show: p2,
     render: (s, d) => (
       <>
+        <CapacityPanel s={s} d={d} />
         <ApiPanel s={s} d={d} />
         <ContractsPanel s={s} d={d} />
       </>
     ),
   },
+  { id: 'chat', label: 'App de chat', icon: '📱', show: p2, render: (s, d) => <ChatPanel s={s} d={d} /> },
+  { id: 'cloud', label: 'Partners', icon: '☁️', show: p2, render: (s, d) => <PartnersPanel s={s} d={d} /> },
   {
     id: 'hype',
     label: 'Hype',

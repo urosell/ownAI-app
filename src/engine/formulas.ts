@@ -360,7 +360,9 @@ export function arr(s: GameState): number {
 export function valuationOf(s: GameState): number {
   const a = arr(s);
   const cap = activeModel(s)?.released ? activeCapability(s) : 0;
-  return Math.max(0, a * (B.VAL_ARR_BASE + s.hype / B.VAL_ARR_HYPE_DIV) + B.VAL_CAP_K * cap ** B.VAL_CAP_EXP);
+  // El ARR de suscripción vale más: es recurrente y no depende del precio de mercado.
+  const subsArr = (s.channels?.subs.revenue ?? 0) * B.ARR_SECONDS_PER_YEAR * B.VAL_SUB_PREMIUM;
+  return Math.max(0, (a + subsArr) * (B.VAL_ARR_BASE + s.hype / B.VAL_ARR_HYPE_DIV) + B.VAL_CAP_K * cap ** B.VAL_CAP_EXP);
 }
 
 export function roundAmount(s: GameState): number {

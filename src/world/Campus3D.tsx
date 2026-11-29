@@ -6,6 +6,8 @@ import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { arr, totalTokens } from '../engine/formulas';
+import { fmt } from '../engine/format';
+import { B } from '../engine/balance';
 import type { GameState } from '../engine/state';
 import { Ball, Blob, Disc, Pill, clay } from './clay';
 import { C, Cloud, Person, Station, Table, useGlanceOn, type SceneConfig, type V3 } from './common';
@@ -45,8 +47,10 @@ export const CAMPUS: SceneConfig = {
     models: [3.9, 0.9, 3.9],
     compute: [9.5, 1.0, -1.5],
     door: [0, 1.9, 9.2],
+    chat: [-11.5, 1.7, 9.6],
+    cloud: [11, 1.1, 9.6],
   },
-  focusOffsetFor: { door: [2.6, 1.6, 7.2], compute: [2.0, 17, 16] },
+  focusOffsetFor: { door: [2.6, 1.6, 7.2], compute: [2.0, 17, 16], chat: [2.2, 1.4, 6.4], cloud: [2.4, 3.2, 7.2] },
   focusOffset: [2.8, 7.4, 7.6],
   homeTarget: [0, 0, 1.5],
   homeDir: [0.18, 0.95, 1],
@@ -65,6 +69,8 @@ export function useCampusGlance(s: GameState): string | null {
     compute: s.gpus.datacenter + s.gpus.rented,
     research: s.researchers + s.seniorResearchers,
     api: s.contracts.filter((c) => c.accepted).length,
+    chat: s.chat.launched ? 1 : 0,
+    cloud: s.partners.length,
   });
 }
 
@@ -709,6 +715,125 @@ function RackHall({ s }: { s: GameState }) {
   );
 }
 
+// ── Canales de venta (fuera de los edificios) ────────────
+
+/** Móvil gigante en el césped: la app de chat. Apagado hasta lanzarla; luego muestra el chat y los usuarios. */
+function ChatTotem({ s }: { s: GameState }) {
+  const on = s.chat.launched;
+  const users = on ? fmt(s.chat.users, { decimals: 0 }) : '';
+  const throttled = on && s.chat.served < 0.8;
+  const tex = useMemo(
+    () =>
+      textTexture(
+        (g, w, h) => {
+          g.fillStyle = on ? '#fff3dc' : '#1f1c29';
+          g.fillRect(0, 0, w, h);
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          if (!on) {
+            g.fillStyle = '#8d8aa0';
+            g.font = `900 34px ${FONT}`;
+            g.fillText('PRÓXIMAMENTE', w / 2, h / 2);
+            return;
+          }
+          g.fillStyle = '#2e2a3a';
+          g.fillRect(0, 0, w, 70);
+          g.fillStyle = '#ffb84d';
+          g.font = `900 38px ${FONT}`;
+          g.fillText('OwnAI Chat', w / 2, 38);
+          // Burbujas: usuario a la derecha, IA a la izquierda.
+          const bubble = (x: number, y: number, bw: number, color: string) => {
+            g.fillStyle = color;
+            g.beginPath();
+            g.roundRect(x, y, bw, 52, 22);
+            g.fill();
+          };
+          bubble(w - 200, 100, 170, '#ffb84d');
+          bubble(30, 172, 200, '#5fd3bc');
+          bubble(w - 160, 244, 130, '#ffb84d');
+          bubble(30, 316, 160, '#5fd3bc');
+          if (throttled) {
+            g.fillStyle = '#e2574c';
+            g.beginPath();
+            g.roundRect(24, 384, w - 48, 44, 12);
+            g.fill();
+            g.fillStyle = '#fff';
+            g.font = `900 22px ${FONT}`;
+            g.fillText('Has alcanzado el límite', w / 2, 407);
+          }
+          g.fillStyle = '#2e2a3a';
+          g.font = `900 40px ${FONT}`;
+          g.fillText(users, w / 2, h - 64);
+          g.font = `700 24px ${FONT}`;
+          g.fillText('usuarios', w / 2, h - 28);
+        },
+        256,
+        512,
+      ),
+    [on, users, throttled],
+  );
+  const mat = useMemo(() => new THREE.MeshStandardMaterial({ map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: on ? 0.5 : 0.15, roughness: 0.6 }), [tex, on]);
+  return (
+    <group position={[-11.5, 0, 9.6]} rotation={[0, 0.25, 0]}>
+      <Blob size={[1.2, 0.2, 0.8]} position={[0, 0.1, 0]} color={C.dark} radius={0.06} />
+      <group position={[0, 1.75, 0]} rotation={[-0.08, 0, 0]}>
+        <Blob size={[1.5, 2.9, 0.26]} color={C.dark} radius={0.2} />
+        <mesh position={[0, 0.02, 0.2]} material={mat}>
+          <planeGeometry args={[1.26, 2.52]} />
+        </mesh>
+        <Ball r={0.06} position={[0, 1.33, 0.17]} color="#4a4560" shadow={false} />
+      </group>
+    </group>
+  );
+}
+
+const PARTNER_FLAG: Record<string, { color: string; ink: string; short: string }> = {
+  nimbus: { color: '#3c7ee0', ink: '#ffffff', short: 'NIMBUS' },
+  amazonas: { color: '#ff9a2e', ink: '#2e2a3a', short: 'AMAZONAS' },
+  gugle: { color: '#4caf50', ink: '#ffffff', short: 'GUGLE' },
+};
+
+/** Pabellón de partners: una banderola por proveedor de nube; con acuerdos, dos personas se dan la mano. */
+function PartnersPavilion({ s }: { s: GameState }) {
+  const signed = s.partners.length > 0;
+  const unhappy = s.partners.some((p) => p.satisfaction < 40);
+  return (
+    <group position={[11, 0, 9.6]}>
+      <Blob size={[3.8, 0.12, 2.4]} position={[0, 0.06, 0]} color="#d9cfbf" radius={0.04} />
+      <Table position={[0, 0.12, -0.55]} w={1.3} d={0.6} h={0.78} color={C.white} legs={C.metal} />
+      {signed ? (
+        <>
+          <Person i={70} position={[-0.42, 0.12, 0.3]} rotY={Math.PI / 2} />
+          <Person i={73} position={[0.42, 0.12, 0.3]} rotY={-Math.PI / 2} />
+          <Ball r={0.08} position={[0, 0.95, 0.3]} scale={[1.4, 1, 1]} color={C.skin[0]} />
+        </>
+      ) : (
+        <Sign text="SE BUSCAN PARTNERS" position={[0, 1.15, -0.55]} size={[1.3, 0.22]} bg="#2e2a3a" ink="#6aa9ff" />
+      )}
+      {B.CLOUD_PARTNERS.map((def, k) => {
+        const deal = s.partners.find((p) => p.id === def.id);
+        const f = PARTNER_FLAG[def.id];
+        const x = -1.35 + k * 1.35;
+        const top = deal ? 2.2 : 1.0; // sin acuerdo, la banderola está a media asta
+        return (
+          <group key={def.id} position={[x, 0, -1.0]}>
+            <Pill r={0.04} length={2.4} position={[0, 1.3, 0]} color={C.metal} />
+            <Sign
+              text={f.short}
+              position={[0.38, top, 0.02]}
+              size={[0.7, 0.36]}
+              bg={deal ? f.color : '#8d8aa0'}
+              ink={deal ? f.ink : '#d6d2de'}
+              glow={deal && deal.satisfaction >= 40 ? 0.4 : 0}
+            />
+          </group>
+        );
+      })}
+      {unhappy && <Sign text="¡SIN SERVICIO!" position={[0, 2.85, 0.4]} size={[1.0, 0.2]} bg="#e2574c" ink="#ffffff" />}
+    </group>
+  );
+}
+
 // ── Escena ───────────────────────────────────────────────
 
 export function CampusScene({ s, onSelect }: { s: GameState; onSelect: (id: string) => void }) {
@@ -748,6 +873,13 @@ export function CampusScene({ s, onSelect }: { s: GameState; onSelect: (id: stri
       </Station>
       <Station id="compute" label="Computación" labelAt={[9.5, 3.6, -1.5]} onSelect={onSelect}>
         <RackHall s={s} />
+      </Station>
+
+      <Station id="chat" label="App de chat" labelAt={[-11.5, 3.9, 9.6]} onSelect={onSelect}>
+        <ChatTotem s={s} />
+      </Station>
+      <Station id="cloud" label="Partners" labelAt={[11, 3.9, 9.6]} onSelect={onSelect}>
+        <PartnersPavilion s={s} />
       </Station>
 
       {/* Cartel del producto en la entrada, si hay nicho */}

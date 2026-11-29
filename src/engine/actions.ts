@@ -43,7 +43,8 @@ import {
   startSft,
 } from './phases/scaleup';
 import { discardRun, resumeRun, startFinetune, startPretrain, type FinetuneParams, type PretrainParams } from './phases/training';
-import { cloneState, type EndingId, type GameState, type NicheId, type Phase } from './state';
+import { cancelPartner, launchChat, moveChannel, setChatLimit, setChatPrice, signPartner } from './phases/channels';
+import { cloneState, type ChannelId, type EndingId, type GameState, type NicheId, type Phase } from './state';
 import { MARKETING_CAMPAIGNS, NICHES } from '../content/text';
 
 export type Action =
@@ -83,6 +84,12 @@ export type Action =
   | { type: 'hirePricingTeam' }
   | { type: 'firePricingTeam' }
   | { type: 'setAutoPricing'; on: boolean }
+  | { type: 'launchChat' }
+  | { type: 'setChatPrice'; value: number }
+  | { type: 'setChatLimit'; level: number }
+  | { type: 'signPartner'; id: string }
+  | { type: 'cancelPartner'; id: string }
+  | { type: 'moveChannel'; id: ChannelId; dir: number }
   | { type: 'promise' }
   | { type: 'raiseRound' }
   | { type: 'buyback' }
@@ -283,6 +290,12 @@ registerActions({
   setAutoPricing: (s, a) => {
     if (s.pricingTeam) s.autoPricing = a.on;
   },
+  launchChat: (s) => launchChat(s),
+  setChatPrice: (s, a) => setChatPrice(s, a.value),
+  setChatLimit: (s, a) => setChatLimit(s, a.level),
+  signPartner: (s, a) => signPartner(s, a.id),
+  cancelPartner: (s, a) => cancelPartner(s, a.id),
+  moveChannel: (s, a) => moveChannel(s, a.id, a.dir),
   promise: (s) => promise(s),
   raiseRound: (s) => raiseRound(s),
   buyback: (s) => buyback(s),

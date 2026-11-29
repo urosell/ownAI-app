@@ -15,6 +15,8 @@ export const STATION_TONE: Record<string, string> = {
   models: '#ff6fa8',
   compute: '#5fd3bc',
   api: '#f5c542',
+  chat: '#ffb84d',
+  cloud: '#6aa9ff',
   hype: '#ff6fa8',
   board: '#b98cf0',
   research: '#9fd36a',
@@ -128,6 +130,33 @@ const ART: Record<string, ReactNode> = {
       <text x="22" y="17.5" textAnchor="middle" fontSize="7" fontWeight="900" fill={K}>
         €
       </text>
+    </>
+  ),
+  // Móvil con burbujas de chat
+  chat: (
+    <>
+      <rect x="23" y="3" width="18" height="34" rx="4" fill="#3a3450" {...stroke} />
+      <rect x="26" y="8" width="12" height="23" rx="1.5" fill="#fff3dc" />
+      <rect x="27.5" y="10" width="8" height="4.5" rx="2" fill="#ffb84d" />
+      <rect x="29" y="16.5" width="8" height="4.5" rx="2" fill="#5fd3bc" />
+      <rect x="27.5" y="23" width="6" height="4.5" rx="2" fill="#ffb84d" />
+      <circle cx="32" cy="34" r="1.3" fill="#a7a1b8" />
+      <path d="M45 10c4 0 7 2.5 7 5.5S49 21 45 21l-3 3v-3.5c-2-1-3-2.7-3-5 0-3 2.5-5.5 6-5.5z" fill="#ff6fa8" {...stroke} />
+      <text x="45.5" y="18" textAnchor="middle" fontSize="7" fontWeight="900" fill={K}>
+        €
+      </text>
+    </>
+  ),
+  // Nube con edificios corporativos debajo
+  cloud: (
+    <>
+      <path d="M18 20c-4 0-6-3-6-5.5S14.5 9 18 9.5C19 5.5 23 3.5 27 4.5c3-3.5 9-3 11 1.5 4-1 8 1.5 8 6 3 .5 5 3 5 5s-2 3-5 3z" fill="#e8f0ff" {...stroke} />
+      <path d="M32 20v6M24 20v6M40 20v6" stroke="#6aa9ff" strokeWidth="2" strokeDasharray="2 2" />
+      <rect x="17" y="26" width="12" height="11" fill="#6aa9ff" {...stroke} />
+      <rect x="30" y="23" width="10" height="14" fill="#7fa8f0" {...stroke} />
+      <rect x="41" y="28" width="8" height="9" fill="#5b5470" {...stroke} />
+      {[19.5, 24].map((x) => [29, 33].map((y) => <rect key={`${x}-${y}`} x={x} y={y} width="2.5" height="2" fill="#fff3dc" />))}
+      {[33, 33].map((x, i) => <rect key={i} x={x + i * 3} y="27" width="2" height="2" fill="#fff3dc" />)}
     </>
   ),
   // Megáfono con ondas

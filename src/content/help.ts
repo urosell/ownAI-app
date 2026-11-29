@@ -74,7 +74,7 @@ export const HELP: Record<string, string> = {
   // API
   'Tu precio': '€ por millón de tokens. Más barato = más demanda; los ingresos crecen al bajar el precio mientras puedas servir toda la demanda.',
   'Precio de mercado': 'Lo que cobra la competencia. Cae cuando los rivales lanzan modelos o liberan pesos abiertos. Si tu precio está por encima, pierdes demanda.',
-  'Demanda / capacidad': 'Tokens/s que te piden frente a los que puedes servir con las GPUs dedicadas a inferencia. Si la demanda supera tu capacidad en más de un 20 %, hay latencia y baja la reputación.',
+  'Demanda / capacidad': 'Tokens/s que pide la API frente a los que le llegan después de servir a los canales con más prioridad (Reparto de capacidad). Si la demanda supera en más de un 20 % lo que le queda, hay latencia y baja la reputación.',
   Margen: 'Ingresos menos gastos por segundo.',
   'Modelo servido': 'El modelo que atiende la API. Cambia al lanzar uno nuevo.',
 

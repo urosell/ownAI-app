@@ -72,6 +72,32 @@ export interface Contract {
   breached: number; // € de penalización acumulada
 }
 
+/** Canales que se reparten la capacidad de inferencia (los contratos van siempre primero). */
+export type ChannelId = 'subs' | 'cloud' | 'api';
+
+export interface ChannelStats {
+  demand: number; // tok/s pedidos
+  served: number; // tok/s servidos
+  revenue: number; // €/s
+}
+
+/** App de chat por suscripción (gratis + pago). */
+export interface ChatApp {
+  launched: boolean;
+  users: number; // total (gratis + pago)
+  price: number; // € / mes del plan de pago
+  limit: number; // 0 estricto · 1 normal · 2 generoso
+  served: number; // fracción de su demanda servida (0–1), para la UI
+}
+
+/** Acuerdo con un proveedor de nube que revende tu modelo a empresas. */
+export interface PartnerDeal {
+  id: string; // id de B.CLOUD_PARTNERS
+  signedAt: number;
+  satisfaction: number; // 0–100; a 0 rompen el acuerdo
+  upfront: number; // € adelantados al firmar (se devuelven al romper)
+}
+
 export interface Rival {
   id: string;
   name: string;
@@ -194,6 +220,10 @@ export interface GameState {
   autoPricing: boolean; // el equipo ajusta el precio de la API solo
   efficiency: number;
   contracts: Contract[];
+  chat: ChatApp;
+  partners: PartnerDeal[];
+  channelOrder: ChannelId[]; // prioridad al repartir capacidad
+  channels: Record<ChannelId | 'contracts', ChannelStats>;
   nextContractQ: number;
   benchContaminated: boolean;
   benchTimer: number;
@@ -301,6 +331,15 @@ export function initialState(
     autoPricing: false,
     efficiency: 1,
     contracts: [],
+    chat: { launched: false, users: 0, price: B.CHAT_PRICE_START, limit: 1, served: 1 },
+    partners: [],
+    channelOrder: ['cloud', 'subs', 'api'],
+    channels: {
+      subs: { demand: 0, served: 0, revenue: 0 },
+      cloud: { demand: 0, served: 0, revenue: 0 },
+      api: { demand: 0, served: 0, revenue: 0 },
+      contracts: { demand: 0, served: 0, revenue: 0 },
+    },
     nextContractQ: 2,
     benchContaminated: false,
     benchTimer: 0,

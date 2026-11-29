@@ -237,6 +237,40 @@ export const B = {
   ROUND_MAX_DILUTION: 90,
   ROUND_NAMES: ['Serie B', 'Serie C', 'Serie D', 'Serie E', 'Serie F', 'Ronda estratégica', 'Ronda pre-IPO'],
 
+  // ── Canales: app de suscripción y partners de nube (Fase 2+) ──
+  CHAT_LAUNCH_COST: 200000,
+  CHAT_USERS_BASE: 4e5, // usuarios (gratis + pago) a los que aspira la app con capacidad 50
+  CHAT_APPROACH: 0.01, // fracción del camino a ese objetivo que se recorre cada segundo
+  CHAT_PRICE_START: 20, // € / mes
+  CHAT_PRICE_MIN: 5,
+  CHAT_PRICE_MAX: 200,
+  CHAT_CONV_BASE: 0.05, // 5 % de los usuarios paga a 20 €/mes
+  CHAT_CONV_EXP: 1.2, // conversión ∝ (20 / precio)^1,2
+  CHAT_CONV_MAX: 0.5,
+  CHAT_TOKENS_FREE: 0.05, // tok/s que gasta cada usuario gratis
+  CHAT_TOKENS_PAID: 0.5, // tok/s que gasta cada usuario de pago (los power users tiran de la media)
+  CHAT_LIMITS: [
+    { label: 'Estricto', usage: 0.5, appeal: 0.75, conv: 0.85 },
+    { label: 'Normal', usage: 1, appeal: 1, conv: 1 },
+    { label: 'Generoso', usage: 2, appeal: 1.2, conv: 1.15 },
+  ] as const,
+  SECONDS_PER_MONTH: 730, // 1 s de juego = 1 h: un mes son 730 s
+  CHAT_THROTTLE_FLOOR: 0.3, // sin servicio, el objetivo de usuarios cae al 30 %
+  CHAT_THROTTLE_REP: -0.03, // reputación/s mientras se sirve menos del 80 %
+  VAL_SUB_PREMIUM: 1, // el ARR de suscripción cuenta doble en la valoración (es recurrente)
+  CLOUD_BASE: 6e4, // tok/s que pide un partner de tamaño 1 con capacidad 50
+  CLOUD_RAMP_SECONDS: 60, // los clientes del partner llegan poco a poco
+  CLOUD_UPFRONT_MIN: 1e6,
+  CLOUD_SAT_DROP: 2, // satisfacción −2/s por cada 100 % de demanda sin servir (sin servicio, se van en ~50 s)
+  CLOUD_SAT_RECOVER: 2, // +2/s cuando se sirve todo
+  CLOUD_SAT_REP: -10, // reputación al romper por mal servicio
+  CLOUD_CANCEL_REFUND: 1.5, // romper tú: devuelves el adelanto ×1,5
+  CLOUD_PARTNERS: [
+    { id: 'nimbus', name: 'Macrosoft Nimbus', product: 'CoPiloto 365', share: 0.5, size: 1, exclusive: true, upfront: 0.1 },
+    { id: 'amazonas', name: 'Amazonas Web Services', product: 'Lecho de Roca', share: 0.35, size: 0.6, exclusive: false, upfront: 0 },
+    { id: 'gugle', name: 'Gugle Nube', product: 'Vértice IA', share: 0.3, size: 0.4, exclusive: false, upfront: 0 },
+  ] as const,
+
   // ── Contratos enterprise ────────────────────────────────
   CONTRACT_EVERY_MIN_Q: 1,
   CONTRACT_EVERY_MAX_Q: 2,

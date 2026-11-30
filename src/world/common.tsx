@@ -75,7 +75,7 @@ export function Station({
       {children}
       {hover && enabled && (
         <Html position={labelAt} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-          <div className="pixel-box whitespace-nowrap bg-[#3b2819] border-2 border-[#a0703f] px-2 py-0.5 font-pixel text-[11px] text-[#fbefd6]">{label}</div>
+          <div className="pixel-box whitespace-nowrap bg-[#3b2819] border-2 border-[#a0703f] px-2 py-0.5 font-pixel text-[13px] text-[#fbefd6]">{label}</div>
         </Html>
       )}
     </group>

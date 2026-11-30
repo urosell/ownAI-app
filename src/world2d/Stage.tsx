@@ -241,7 +241,7 @@ export function Stage({ def, s, selected, onSelect }: { def: SceneDef; s: GameSt
       />
       {tip && (
         <div
-          className="pixel-box absolute pointer-events-none whitespace-nowrap bg-panel border-2 border-line-2 px-2 py-0.5 font-pixel text-[11px] text-ink"
+          className="pixel-box absolute pointer-events-none whitespace-nowrap bg-panel border-2 border-line-2 px-2 py-0.5 font-pixel text-[13px] text-ink"
           style={{ left: tip.x + 14, top: tip.y - 10 }}
         >
           {tip.text}

@@ -181,7 +181,7 @@ export function Btn({
 }) {
   const { show: showTip, handlers } = useTip();
   const base = primary
-    ? 'font-pixel text-sm px-4 bg-amber text-[#1a1306] border-2 border-[#1a1306] shadow-[3px_3px_0_#000] enabled:active:translate-x-[2px] enabled:active:translate-y-[2px] enabled:active:shadow-[1px_1px_0_#000]'
+    ? `font-pixel ${small ? 'text-[13px]' : 'text-[15px]'} tracking-wide px-4 bg-amber text-[#1a1306] border-2 border-[#1a1306] shadow-[3px_3px_0_#000] enabled:active:translate-x-[2px] enabled:active:translate-y-[2px] enabled:active:shadow-[1px_1px_0_#000]`
     : 'font-mono text-[13px] px-3.5 bg-transparent text-ink border-2 border-line-2 enabled:hover:border-amber';
   return (
     <span className={`relative inline-flex ${className}`}>

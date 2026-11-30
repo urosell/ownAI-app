@@ -3,6 +3,7 @@ import { money } from '../engine/format';
 import type { GameState } from '../engine/state';
 import { PHASE_INTRO, PHASE_NAMES } from '../content/text';
 import { Btn } from './kit';
+import { Guide, hasGuide } from './guide/Guide';
 import type { Dispatch } from './types';
 
 export function ModalFrame({ title, children }: { title: string; children: ReactNode }) {
@@ -26,6 +27,8 @@ export function Modals({ s, d, extra }: { s: GameState; d: Dispatch; extra?: Rea
   const m = s.modal;
   if (!m) return null;
   if (m.kind === 'phase') {
+    // Cada fase nueva abre su guía (qué cambia, qué hacer y la meta). Si no tiene, el aviso de siempre.
+    if (hasGuide(m.phase)) return <Guide phase={m.phase} cta="A por ello" onClose={() => d({ type: 'dismissModal' })} />;
     return (
       <ModalFrame title={`Fase ${m.phase} · ${PHASE_NAMES[m.phase]}`}>
         <p className="m-0">{PHASE_INTRO[m.phase]}</p>

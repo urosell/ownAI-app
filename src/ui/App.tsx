@@ -9,7 +9,7 @@ import { StationArt, STATION_TONE } from './StationArt';
 import { stationFor, STATIONS, visibleStations } from './stations';
 import { startLoop, useGame } from './store';
 import { TopBar } from './TopBar';
-import { Onboarding, onboardingSeen } from './Onboarding';
+import { Guide, onboardingSeen } from './guide/Guide';
 import type { Dispatch } from './types';
 
 // three.js pesa: solo se descarga cuando hace falta el mundo 3D (garaje y campus).
@@ -171,7 +171,7 @@ export function App() {
   const d = useGame((x) => x.dispatch);
   const newGame = useGame((x) => x.newGame);
   const [selected, setSelected] = useState<string | null>(null);
-  // Onboarding: sale solo la primera vez, al empezar (fase 0); luego, con el botón "?".
+  // Guía inicial: sale solo la primera vez, al empezar (fase 0). Luego, el botón "?" abre la de la fase actual.
   const [guide, setGuide] = useState(() => !onboardingSeen() && s.phase === 0 && !s.ending);
   useEffect(() => startLoop(), []);
 
@@ -202,11 +202,12 @@ export function App() {
       )}
       <Modals s={s} d={d} extra={<BoardModal s={s} d={d} />} />
       {guide && (
-        <Onboarding
-          cta={s.phase <= 1 && !s.ending ? 'Abrir el ordenador' : 'Volver al juego'}
+        <Guide
+          phase={Math.min(3, s.phase)}
+          cta={s.phase <= 1 && !s.ending ? (s.phase === 0 ? 'Abrir el ordenador' : 'A jugar') : 'Volver al juego'}
           onClose={(start) => {
             setGuide(false);
-            if (start && s.phase <= 1 && !s.ending) setSelected('pc');
+            if (start && s.phase === 0 && !s.ending) setSelected('pc');
           }}
         />
       )}

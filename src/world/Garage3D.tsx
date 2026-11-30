@@ -4,7 +4,7 @@ import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { GameState } from '../engine/state';
 import { totalTokens } from '../engine/formulas';
-import { Ball, Blob, Disc } from './clay';
+import { Ball, Blob, Disc, Surface } from './clay';
 import { C, Cloud, Person, Station, Table, useGlanceOn, type SceneConfig, type V3 } from './common';
 import { ProductSign } from './ProductSign';
 
@@ -105,9 +105,12 @@ export function GarageScene({ s, onSelect }: { s: GameState; onSelect: (id: stri
   return (
     <group>
       {/* Suelo y paredes */}
-      <Blob size={[12, 0.4, 8]} position={[0, -0.2, 0]} color={C.floor} radius={0.15} />
-      <Blob size={[12, 5, 0.4]} position={[0, 2.5, -4]} color={C.wallBack} radius={0.15} />
-      <Blob size={[0.4, 5, 8]} position={[-6, 2.5, 0]} color={C.wallLeft} radius={0.15} />
+      <Surface size={[12, 0.4, 8]} position={[0, -0.2, 0]} color={C.floor} kind="planks" repeat={[12, 8]} />
+      <Surface size={[12, 5, 0.4]} position={[0, 2.5, -4]} color={C.wallBack} kind="stripes" repeat={[12, 5]} />
+      <Surface size={[0.4, 5, 8]} position={[-6, 2.5, 0]} color={C.wallLeft} kind="stripes" repeat={[8, 5]} />
+      {/* Zócalo de madera */}
+      <Blob size={[12, 0.5, 0.46]} position={[0, 0.25, -3.98]} color={C.woodDark} vary={false} />
+      <Blob size={[0.46, 0.5, 8]} position={[-5.98, 0.25, 0]} color={C.woodDark} vary={false} />
 
       {/* Puerta del garaje → producto (cartel publicitario del nicho elegido) */}
       <Station id="door" label="Producto" enabled={p1} labelAt={[-3.6, 3.7, -2.9]} onSelect={onSelect}>

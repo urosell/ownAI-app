@@ -103,7 +103,7 @@ function Sparkline({ points, color, label, format }: { points: number[]; color: 
         </span>
       </span>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="block bg-void" role="img" aria-label={`${label}: ${format(first)} → ${format(last)}`}>
-        {min < 0 && <rect x={0} y={y(0)} width={W} height={1} fill="#3a3450" />}
+        {min < 0 && <rect x={0} y={y(0)} width={W} height={1} fill="#6b4529" />}
         <polyline points={xy} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />
       </svg>
     </div>

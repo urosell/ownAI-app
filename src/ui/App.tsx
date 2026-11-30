@@ -13,6 +13,9 @@ import type { Dispatch } from './types';
 
 // three.js pesa: solo se descarga cuando hace falta el mundo 3D (garaje y campus).
 const World3D = lazy(() => import('../world/World3D'));
+// Prototipo: el mundo en pixel art 2D de verdad (garaje y campus). `?r=3d` vuelve al 3D para comparar.
+const World2D = lazy(() => import('../world2d/World2D'));
+const RENDER_3D = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('r') === '3d';
 
 function caption(s: GameState): string {
   const scene = SCENES[sceneForPhase(s.phase)];
@@ -42,6 +45,13 @@ function World({ s, selected, onSelect }: { s: GameState; selected: string | nul
       </div>
     </div>
   );
+  if (s.phase <= 2 && !RENDER_3D) {
+    return (
+      <Suspense fallback={null}>
+        <World2D s={s} selected={selected} onSelect={onSelect} />
+      </Suspense>
+    );
+  }
   if (s.phase <= 2) {
     return (
       <Fallback3D fallback={flat}>
@@ -57,11 +67,11 @@ function World({ s, selected, onSelect }: { s: GameState; selected: string | nul
 function Dock({ s, selected, onSelect }: { s: GameState; selected: string | null; onSelect: (id: string) => void }) {
   const list = visibleStations(s);
   return (
-    <nav aria-label="Estaciones" className="shrink-0 border-t-2 border-line bg-panel overflow-x-auto [scrollbar-width:thin] [scrollbar-color:#5b5470_transparent]">
+    <nav aria-label="Estaciones" className="shrink-0 border-t-2 border-line bg-panel overflow-x-auto [scrollbar-width:thin] [scrollbar-color:#a0703f_transparent]">
       <ul className="flex justify-center gap-2 m-0 px-3 py-2.5 list-none min-w-max w-full">
         {list.map((st) => {
           const on = st.id === selected;
-          const tone = STATION_TONE[st.id] ?? '#a7a1b8';
+          const tone = STATION_TONE[st.id] ?? '#d2b48a';
           const badge = st.id === 'pc' || st.id === 'inbox' ? s.queue.length : 0;
           return (
             <li key={st.id} className="flex-1 min-w-[112px] max-w-[160px]">
@@ -71,12 +81,12 @@ function Dock({ s, selected, onSelect }: { s: GameState; selected: string | null
                 aria-pressed={on}
                 style={{ borderColor: on ? tone : undefined, ['--tone' as string]: tone }}
                 className={`group relative w-full flex flex-col items-stretch gap-1.5 p-1.5 pb-2 rounded-xl border-2 cursor-pointer transition-[transform,border-color,background-color] duration-150 ${
-                  on ? 'bg-[#2a2638] -translate-y-0.5 shadow-[0_4px_0_0_var(--tone)]' : 'border-line bg-[#191621] hover:border-line-2 hover:-translate-y-0.5'
+                  on ? 'bg-[#4a3220] -translate-y-0.5 shadow-[0_4px_0_0_var(--tone)]' : 'border-line bg-[#33231a] hover:border-line-2 hover:-translate-y-0.5'
                 }`}
               >
                 <span
                   className="block h-16 rounded-lg px-1.5 py-1"
-                  style={{ background: `color-mix(in srgb, ${tone} ${on ? 32 : 18}%, #1f1c29)` }}
+                  style={{ background: `color-mix(in srgb, ${tone} ${on ? 32 : 18}%, #3b2819)` }}
                 >
                   <StationArt id={st.id} />
                 </span>

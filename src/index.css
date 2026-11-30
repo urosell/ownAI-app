@@ -1,32 +1,73 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-void: #14121a;
-  --color-panel: #1f1c29;
-  --color-line: #3a3450;
-  --color-line-2: #5b5470;
-  --color-ink: #ece8f4;
-  --color-muted: #a7a1b8;
+  --color-void: #2a1c14;
+  --color-panel: #3b2819;
+  --color-line: #6b4529;
+  --color-line-2: #a0703f;
+  --color-ink: #fbefd6;
+  --color-muted: #d2b48a;
   --color-amber: #f5a623;
   --color-amber-hi: #ffc35c;
   --color-teal: #5fd3bc;
   --color-bad: #ff8a8a;
   --color-pink: #ff6fa8;
   --color-violet: #b98cf0;
-  --color-warn-bg: #3a2a1a;
-  --color-warn-line: #8a5a1a;
+  --color-warn-bg: #5a2e14;
+  --color-warn-line: #c47a2a;
   --font-pixel: 'Silkscreen', ui-monospace, monospace;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-mono: 'VT323', ui-monospace, monospace;
 }
 
 html,
 body {
   margin: 0;
-  background: #14121a;
-  color: #ece8f4;
+  background: #2a1c14;
+  color: #fbefd6;
   font-family: var(--font-mono);
   font-size: 14px;
   line-height: 1.5;
+  /* VT323 es bajita: se agranda para que ocupe lo mismo que la letra anterior. */
+  font-size-adjust: 0.62;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  image-rendering: pixelated;
+}
+
+/* Silkscreen ya tiene su tamaño: sin ajuste. */
+.font-pixel {
+  font-size-adjust: none;
+}
+
+/* Pixel art: nada de esquinas redondas ni desenfoques. */
+*,
+*::before,
+*::after {
+  border-radius: 0 !important;
+}
+.backdrop-blur-sm {
+  backdrop-filter: none !important;
+}
+
+/* Recuadro con borde de píxel y sombra dura. */
+.pixel-box {
+  box-shadow: 2px 2px 0 #000;
+}
+button {
+  font-family: inherit;
+}
+
+/* Barras de desplazamiento cuadradas y planas. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #2a1c14;
+}
+::-webkit-scrollbar-thumb {
+  background: #a0703f;
+  border: 2px solid #2a1c14;
 }
 
 @keyframes blink {
@@ -57,7 +98,7 @@ body {
   }
 }
 .fade-in {
-  animation: fade-in 0.4s ease-out both;
+  animation: fade-in 0.4s steps(4) both;
 }
 
 .scene-slot:hover {

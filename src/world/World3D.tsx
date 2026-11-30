@@ -1,11 +1,12 @@
-// Lienzo 3D único: elige la escena de plastilina según la fase (garaje o campus) y monta luces, cámara y controles.
+// Lienzo 3D único, en pixel art: elige la escena según la fase (garaje o campus) y monta luces, cámara y controles.
 import { OrbitControls } from '@react-three/drei';
 import { MOUSE, TOUCH } from 'three';
 import { Canvas, useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
 import type { GameState } from '../engine/state';
 import { CAMPUS, CampusScene, useCampusGlance } from './Campus3D';
-import { CameraRig, KeyboardPan, useMobile, type SceneConfig } from './common';
+import { CameraRig, ISO_DIR, ISO_DIST, KeyboardPan, useMobile, type SceneConfig } from './common';
+import { PixelRenderer, usePixelSize } from './pixel';
 import { GARAGE, GarageScene, useGarageGlance } from './Garage3D';
 
 /** En desarrollo, deja el renderizador a mano para medir (window.__r3f.gl.info). */
@@ -22,17 +23,13 @@ function Rig({ cfg, glance, selected, mobile }: { cfg: SceneConfig; glance: stri
     <>
       <OrbitControls
         makeDefault
-        // Botón izquierdo: girar · derecho: mover · rueda: zoom. En móvil, dos dedos mueven y hacen zoom.
+        // Pixel art: el ángulo de cámara es fijo. Arrastrar (cualquier botón o un dedo) mueve · rueda o pellizco: zoom.
+        enableRotate={false}
         enablePan
         screenSpacePanning={false}
         panSpeed={1.2}
-        mouseButtons={{ LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN }}
-        touches={{ ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN }}
-        minDistance={cfg.orbit.minDistance}
-        minPolarAngle={cfg.orbit.minPolar}
-        maxPolarAngle={cfg.orbit.maxPolar}
-        minAzimuthAngle={cfg.orbit.minAzimuth}
-        maxAzimuthAngle={cfg.orbit.maxAzimuth}
+        mouseButtons={{ LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN }}
+        touches={{ ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_PAN }}
         target={cfg.homeTarget}
       />
       <CameraRig cfg={cfg} selected={selected} glance={glance} mobile={mobile} />
@@ -66,36 +63,38 @@ export default function World3D({ s, selected, onSelect }: { s: GameState; selec
   const campus = s.phase >= 2;
   const cfg = campus ? CAMPUS : GARAGE;
   const e = cfg.shadowExtent;
-  const start = cfg.homeDir.map((v, i) => v * (campus ? 30 : 13) + cfg.homeTarget[i]) as [number, number, number];
+  const pixel = usePixelSize();
+  const start = cfg.homeTarget.map((v, i) => v + ISO_DIR.getComponent(i) * ISO_DIST) as [number, number, number];
   return (
     <Canvas
       // Al cambiar de escena se monta un lienzo nuevo: cámara y sombras de cero.
       key={campus ? 'campus' : 'garage'}
-      shadows
-      dpr={[1, campus ? 1.5 : 1.75]}
-      camera={{ position: start, fov: 34, near: 0.1, far: 200 }}
-      gl={{ antialias: true }}
+      shadows="basic"
+      // El lienzo ya va a baja resolución: cada píxel del mundo ocupa `pixel` px CSS y se amplía sin suavizar.
+      dpr={1 / pixel}
+      orthographic
+      camera={{ position: start, zoom: 40, near: 1, far: 160 }}
+      gl={{ antialias: false }}
       onPointerMissed={() => onSelect('')}
-      style={{ touchAction: 'none' }}
+      style={{ touchAction: 'none', imageRendering: 'pixelated' }}
     >
-      <color attach="background" args={[campus ? '#a9c7e0' : '#1b1726']} />
-      <fog attach="fog" args={[campus ? '#a9c7e0' : '#1b1726', cfg.fog[0], cfg.fog[1]]} />
-      <hemisphereLight args={[campus ? '#fff4e0' : '#ffe9d0', campus ? '#5a6b4a' : '#3a2f55', campus ? 1.1 : 0.9]} />
+      <color attach="background" args={[campus ? '#a9c7e0' : '#22304a']} />
+      <hemisphereLight args={[campus ? '#fff4e0' : '#ffe9d0', campus ? '#5a6b4a' : '#5a4030', campus ? 1.1 : 0.9]} />
       <directionalLight
         position={campus ? [12, 22, 14] : [5, 9, 6]}
         intensity={campus ? 1.9 : 1.6}
         color="#fff1dc"
         castShadow
-        shadow-mapSize={campus ? [2048, 2048] : [1024, 1024]}
+        shadow-mapSize={campus ? [1024, 1024] : [512, 512]}
         shadow-camera-left={-e}
         shadow-camera-right={e}
         shadow-camera-top={e}
         shadow-camera-bottom={-e}
         shadow-camera-far={80}
-        shadow-radius={6}
         shadow-bias={-0.0005}
       />
       <DevHandle />
+      <PixelRenderer pixel={pixel} />
       {campus ? <CampusWorld s={s} selected={selected} onSelect={onSelect} mobile={mobile} /> : <GarageWorld s={s} selected={selected} onSelect={onSelect} mobile={mobile} />}
     </Canvas>
   );

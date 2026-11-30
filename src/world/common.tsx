@@ -9,11 +9,12 @@ import { Arc, Ball, Blob, Pill } from './clay';
 export type V3 = [number, number, number];
 
 export const C = {
-  floor: '#9b8f94',
-  wallBack: '#6d5a8e',
-  wallLeft: '#5c4b7a',
-  wood: '#c8925a',
-  woodDark: '#9a6a3e',
+  // Paleta cálida de granja acogedora: madera, papel pintado verde salvia y tonos tierra.
+  floor: '#9c6a42',
+  wallBack: '#8fa86a',
+  wallLeft: '#768f55',
+  wood: '#e0a96a',
+  woodDark: '#7a4a2c',
   metal: '#8d8aa0',
   white: '#f2ede4',
   cardboard: '#c9a06a',
@@ -74,7 +75,7 @@ export function Station({
       {children}
       {hover && enabled && (
         <Html position={labelAt} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-          <div className="whitespace-nowrap rounded-full bg-[#1f1c29]/90 border border-[#5b5470] px-2.5 py-0.5 text-xs text-[#ece8f4]">{label}</div>
+          <div className="pixel-box whitespace-nowrap bg-[#3b2819] border-2 border-[#a0703f] px-2 py-0.5 font-pixel text-[11px] text-[#fbefd6]">{label}</div>
         </Html>
       )}
     </group>
@@ -304,44 +305,67 @@ export interface SceneConfig {
 /** Segundos que le quedan a la animación automática de la cámara. Si el jugador mueve la cámara, se corta. */
 export const rigAnim = { left: 0 };
 
-/** Lleva la cámara hacia la estación abierta y la devuelve al cerrar. */
+/** Vista isométrica de pixel art (2:1): 45° en horizontal y 30° de elevación. La cámara nunca gira. */
+export const ISO_DIR = new THREE.Vector3(Math.cos(Math.PI / 6) * Math.SQRT1_2, Math.sin(Math.PI / 6), Math.cos(Math.PI / 6) * Math.SQRT1_2);
+/** Distancia fija cámara–punto de mira (con cámara ortográfica solo sirve para no recortar la escena). */
+export const ISO_DIST = 60;
+
+/** Zoom (px CSS por metro) para que una caja del mundo quepa entera en pantalla. */
+function fitZoom(box: { x: [number, number]; y: [number, number]; z: [number, number] }, center: THREE.Vector3, w: number, h: number): number {
+  const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), ISO_DIR).normalize();
+  const up = new THREE.Vector3().crossVectors(ISO_DIR, right).normalize();
+  let ex = 0.1;
+  let ey = 0.1;
+  for (const x of box.x) for (const y of box.y) for (const z of box.z) {
+    const v = new THREE.Vector3(x, y, z).sub(center);
+    ex = Math.max(ex, Math.abs(v.dot(right)));
+    ey = Math.max(ey, Math.abs(v.dot(up)));
+  }
+  return Math.min(w / (2 * ex), h / (2 * ey));
+}
+
+/** Lleva la cámara hacia la estación abierta y la devuelve al cerrar. Ortográfica: acercarse es cambiar el zoom. */
 export function CameraRig({ cfg, selected, glance, mobile }: { cfg: SceneConfig; selected: string | null; glance: string | null; mobile: boolean }) {
-  const { camera, controls, size } = useThree() as unknown as { camera: THREE.PerspectiveCamera; controls: OrbitControlsImpl | null; size: { width: number; height: number } };
-  const aspect = size.width / Math.max(1, size.height);
-  // Distancia para que quepa toda la escena aunque la pantalla sea estrecha.
+  const { camera, controls, size } = useThree() as unknown as { camera: THREE.OrthographicCamera; controls: OrbitControlsImpl | null; size: { width: number; height: number } };
+  // Vista general: que quepa toda la escena (los límites de paseo más un margen).
   const home = useMemo(() => {
-    const hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect);
-    const dist = Math.max(cfg.homeMinDist, cfg.halfWidth / Math.tan(hfov / 2));
     const target = new THREE.Vector3(...cfg.homeTarget);
-    const dir = new THREE.Vector3(...cfg.homeDir).normalize();
-    return { pos: dir.multiplyScalar(dist).add(target), target, dist };
-  }, [aspect, camera.fov, cfg]);
+    const m = 0.4;
+    const box = { x: [cfg.bounds.x[0] - m, cfg.bounds.x[1] + m] as [number, number], y: [0, 2] as [number, number], z: [cfg.bounds.z[0] - m, cfg.bounds.z[1] + m] as [number, number] };
+    const zoom = fitZoom(box, target, size.width, size.height);
+    return { target, zoom };
+  }, [cfg, size.width, size.height]);
   const focus = glance ?? selected;
   useEffect(() => {
     rigAnim.left = 1.4;
-    if (controls) controls.maxDistance = Math.max(18, home.dist + 4);
+    if (controls) {
+      controls.minZoom = home.zoom * 0.7;
+      controls.maxZoom = home.zoom * 5;
+    }
   }, [focus, home, controls]);
   useFrame((_, dt) => {
     if (!controls || rigAnim.left <= 0) return;
     rigAnim.left -= dt;
     const f = cfg.focus[focus ?? ''];
     const target = f ? new THREE.Vector3(...f) : home.target.clone();
-    const off = new THREE.Vector3(...((focus ? cfg.focusOffsetFor?.[focus] : undefined) ?? cfg.focusOffset)).multiplyScalar(mobile ? 1.5 : 1);
-    const pos = f ? target.clone().add(off) : home.pos.clone();
+    // Encuadre de cada estación: lo que veía la antigua cámara en perspectiva (fov 34°) a esa distancia.
+    const len = new THREE.Vector3(...((focus ? cfg.focusOffsetFor?.[focus] : undefined) ?? cfg.focusOffset)).length() * (mobile ? 1.5 : 1);
+    const zoom = f ? Math.min(home.zoom * 5, size.height / 2 / (len * Math.tan(THREE.MathUtils.degToRad(17)))) : home.zoom;
     if (f && selected) {
       if (mobile) {
         // El cajón tapa la mitad de abajo: bajamos el punto de mira para que el objeto quede arriba.
-        target.y -= 1.2;
+        target.y -= (size.height * 0.25) / zoom;
       } else {
-        // El cajón tapa la derecha: desplazamos la vista (en la horizontal de pantalla) para que el objeto quede a la izquierda.
-        const right = new THREE.Vector3().subVectors(target, pos).cross(new THREE.Vector3(0, 1, 0)).setY(0).normalize().multiplyScalar(cfg.drawerShift);
-        target.add(right);
-        pos.add(right);
+        // El cajón tapa la derecha: desplazamos la vista en la horizontal de pantalla para que el objeto quede a la izquierda.
+        const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), ISO_DIR).normalize();
+        target.addScaledVector(right, 220 / zoom);
       }
     }
     const k = Math.min(1, dt * 4);
     controls.target.lerp(target, k);
-    camera.position.lerp(pos, k);
+    camera.position.copy(controls.target).addScaledVector(ISO_DIR, ISO_DIST);
+    camera.zoom += (zoom - camera.zoom) * k;
+    camera.updateProjectionMatrix();
     controls.update();
   });
   return null;
@@ -418,8 +442,9 @@ export function KeyboardPan({ cfg }: { cfg: SceneConfig }) {
     if (want.lengthSq() > 0) {
       rigAnim.left = 0;
       // Más rápido cuanto más lejos está la cámara: de lejos se recorre la escena en un par de segundos.
-      const dist = camera.position.distanceTo(controls.target);
-      want.normalize().multiplyScalar(Math.max(cfg.panSpeed, dist * 0.9));
+      // Más rápido cuanto más se ve: de lejos se recorre la escena en un par de segundos.
+      const seen = window.innerWidth / Math.max(1, (camera as unknown as THREE.OrthographicCamera).zoom);
+      want.normalize().multiplyScalar(Math.max(cfg.panSpeed, seen * 0.35));
     }
     // Arranca y frena con suavidad en vez de a golpes.
     vel.lerp(want, Math.min(1, dt * 12));

@@ -42,7 +42,7 @@ function useSignTexture(niche: NicheId | null) {
     }
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    const font = (px: number, w = 800) => `${w} ${px}px "Trebuchet MS", "Segoe UI", system-ui, sans-serif`;
+    const font = (px: number, w = 800) => `${w} ${px}px "Silkscreen", "VT323", ui-monospace, monospace`;
     if (!niche) {
       g.fillStyle = t.ink;
       g.font = font(110);

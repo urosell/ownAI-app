@@ -90,7 +90,7 @@ function textTexture(draw: (g: CanvasRenderingContext2D, w: number, h: number) =
   return t;
 }
 
-const FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
+const FONT = '"Silkscreen", "VT323", ui-monospace, monospace';
 
 /** Rótulo pintado en el suelo de cada sala. */
 function FloorLabel({ text, position, width = 3.6 }: { text: string; position: V3; width?: number }) {

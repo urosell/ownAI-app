@@ -22,7 +22,7 @@ export function Panel({
   return (
     <section
       id={id ? `panel-${id}` : undefined}
-      className="fade-in min-w-0 bg-panel border-2 border-line p-4 flex flex-col gap-2.5 scroll-mt-24"
+      className="fade-in min-w-0 bg-panel border-2 border-line shadow-[inset_0_0_0_2px_#54371f,3px_3px_0_#120a06] p-4 flex flex-col gap-2.5 scroll-mt-24"
       style={{ flex: `${grow} 1 ${basis}px` }}
     >
       <div className="flex justify-between items-baseline flex-wrap gap-2">

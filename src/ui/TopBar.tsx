@@ -18,7 +18,7 @@ function Stat({ label, children, tone }: { label: string; children: React.ReactN
   );
 }
 
-export function TopBar({ s }: { s: GameState }) {
+export function TopBar({ s, onHelp }: { s: GameState; onHelp?: () => void }) {
   const net = s.revenuePerSecond - s.costPerSecond;
   return (
     <header className="sticky top-0 z-20 flex flex-wrap items-center gap-x-8 gap-y-2 bg-panel border-2 border-line px-4 py-3">
@@ -44,6 +44,17 @@ export function TopBar({ s }: { s: GameState }) {
           </span>
         </div>
       </div>
+      {onHelp && (
+        <button
+          type="button"
+          onClick={onHelp}
+          aria-label="Cómo se juega"
+          title="Cómo se juega"
+          className="pixel-box shrink-0 w-10 h-10 grid place-items-center font-pixel text-lg text-amber bg-void border-2 border-line-2 cursor-pointer hover:border-amber"
+        >
+          ?
+        </button>
+      )}
     </header>
   );
 }

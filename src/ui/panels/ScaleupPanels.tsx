@@ -21,6 +21,7 @@ import {
   roundDilution,
   scalingEfficiency,
   seniorCost,
+  serviceCapacity,
   totalFlops,
   trainingDuration,
   trainingFlopsPerSecond,
@@ -191,6 +192,26 @@ export function HypePanel({ s, d }: { s: GameState; d: Dispatch }) {
   );
 }
 
+/** Cuántos tokens sirven tus GPUs, cuánto te piden y cuántas te faltan. */
+function ServingInfo({ s }: { s: GameState }) {
+  const m = activeModel(s);
+  if (!m || !m.released) return <Small>Sin modelo lanzado, las GPUs de servir no generan tokens.</Small>;
+  const cap = serviceCapacity(s);
+  const ch = s.channels;
+  const demand = ch.contracts.demand + ch.subs.demand + ch.cloud.demand + ch.api.demand;
+  // Una GPU de datacenter más, con el reparto actual, aporta esto a servir.
+  const perGpu = B.TOKENS_PER_GPU * inferenceEfficiency(s) * (B.REF_PARAMS / m.N) * (1 - s.gpuAlloc);
+  const missing = demand > cap && perGpu > 0 ? Math.ceil((demand - cap) / perGpu) : 0;
+  return (
+    <>
+      <Row label="Tus GPUs sirven" value={`${fmt(cap)} tok/s`} tone="accent" />
+      <Row label="Te piden" value={`${fmt(demand)} tok/s`} tone={demand > cap ? 'warn' : 'good'} />
+      <Row label="Cada GPU más" value={perGpu > 0 ? `+${fmt(perGpu)} tok/s` : 'todo a entrenar'} />
+      {missing > 0 && <Small tone="warn">Para servirlo todo te faltan unas {fmt(missing)} GPUs (o pasar más reparto a servir).</Small>}
+    </>
+  );
+}
+
 export function DatacenterComputePanel({ s, d }: { s: GameState; d: Dispatch }) {
   const free = gpuSlots(s) - ownedGpus(s);
   return (
@@ -202,6 +223,7 @@ export function DatacenterComputePanel({ s, d }: { s: GameState; d: Dispatch }) 
       <Row label="Potencia" tip={HELP["Potencia"]} value={`${sci(totalFlops(s))} FLOP/s`} />
       {s.t < s.timed.gpuShortageUntil && <Warn label="Escasez de GPUs" tip={HELP["Escasez de GPUs"]} value="×1,5" />}
       <AllocControl s={s} d={d} />
+      <ServingInfo s={s} />
       <div className="text-xs"><Tip text={HELP_HEADINGS.buyGpus} className="text-muted">Comprar GPUs de datacenter</Tip></div>
       <div className="flex flex-wrap gap-2">
         {[1, 10, 100, 1000].map((n) => {

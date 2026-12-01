@@ -107,14 +107,16 @@ export function Stage({ def, s, selected, onSelect }: { def: SceneDef; s: GameSt
         c.tx += kx * sp;
         c.ty += ky * sp;
       }
-      c.tx = Math.max(bounds.x0, Math.min(bounds.x1, c.tx));
-      c.ty = Math.max(bounds.y0, Math.min(bounds.y1, c.ty));
+      // La vista no se sale de la escena: si cabe entera, se centra; si no, sus bordes no pasan del borde.
+      const v = view();
+      const clampAxis = (val: number, lo: number, hi: number, half: number) => (hi - lo <= half * 2 ? (lo + hi) / 2 : Math.max(lo + half, Math.min(hi - half, val)));
+      c.tx = clampAxis(c.tx, bounds.x0, bounds.x1, (v.w * c.dpr) / 2 / n);
+      c.ty = clampAxis(c.ty, bounds.y0, bounds.y1, (v.h * c.dpr) / 2 / n);
       const k = Math.min(1, dt * 8);
       c.x += (c.tx - c.x) * k;
       c.y += (c.ty - c.y) * k;
 
       // Desplazamiento en píxeles físicos, entero: así cada píxel del dibujo cae justo en la rejilla.
-      const v = view();
       const offX = Math.round((v.w * c.dpr) / 2 - Math.round(c.x) * n);
       const offY = Math.round((v.h * c.dpr) / 2 - Math.round(c.y) * n);
 

@@ -14,7 +14,7 @@ import type { Dispatch } from './types';
 
 // three.js pesa: solo se descarga cuando hace falta el mundo 3D (garaje y campus).
 const World3D = lazy(() => import('../world/World3D'));
-// Prototipo: el mundo en pixel art 2D de verdad (garaje y campus). `?r=3d` vuelve al 3D para comparar.
+// El mundo en pixel art 2D de verdad (garaje, campus y laboratorio frontera). `?r=3d` vuelve al 3D para comparar.
 const World2D = lazy(() => import('../world2d/World2D'));
 const RENDER_3D = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('r') === '3d';
 
@@ -38,7 +38,7 @@ class Fallback3D extends Component<{ fallback: ReactNode; children: ReactNode },
 
 function World({ s, selected, onSelect }: { s: GameState; selected: string | null; onSelect: (id: string) => void }) {
   const manifest = useGame((x) => x.manifest);
-  // Fase 3 en adelante: escena antigua hasta que tenga su versión 3D.
+  // Fin de la partida: escena antigua.
   const flat = (
     <div className="absolute inset-0 grid place-items-center p-3">
       <div className="w-full max-w-[1100px] border-2 border-line">
@@ -46,7 +46,7 @@ function World({ s, selected, onSelect }: { s: GameState; selected: string | nul
       </div>
     </div>
   );
-  if (s.phase <= 2 && !RENDER_3D) {
+  if (s.phase <= 3 && !(RENDER_3D && s.phase <= 2)) {
     return (
       <Suspense fallback={null}>
         <World2D s={s} selected={selected} onSelect={onSelect} />

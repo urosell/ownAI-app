@@ -48,7 +48,7 @@ const PATHS: [number, number, number, number][] = [
 ];
 
 /** Césped con matas y tréboles; caminos de arena con piedrecitas y borde. */
-const ground: Tex = (x, _y, z, px, py) => {
+export const ground: Tex = (x, _y, z, px, py) => {
   const tu = Math.floor(x * 16);
   const tv = Math.floor(z * 16);
   for (const [x0, x1, z0, z1] of PATHS) {
@@ -122,11 +122,12 @@ const metalWall: Tex = (x, y) => {
 // ── Fondo estático ───────────────────────────────────────
 
 function background() {
-  return sprite(
-    'c|bg',
-    (p) => {
-      // Terreno.
-      box(p, [TERRAIN.x0, -0.5, TERRAIN.z0], [TERRAIN.x1, 0, TERRAIN.z1], { color: '#6a4a32', top: ground, rim: false });
+  return sprite('c|bg', (p) => paintCampus(p, true), { size: 2048 });
+}
+
+/** Pinta el campus fijo (losas, fachadas, letreros). `terrain`: también su parcela de césped con bordes de tierra. */
+export function paintCampus(p: Px, terrain: boolean) {
+      if (terrain) box(p, [TERRAIN.x0, -0.5, TERRAIN.z0], [TERRAIN.x1, 0, TERRAIN.z1], { color: '#6a4a32', top: ground, rim: false });
       // Oficinas: losa, moquetas y fachadas altas (fondo e izquierda).
       box(p, [OFF.x0 - 0.2, 0, OFF.z0 - 0.2], [OFF.x1 + 0.2, FY, OFF.z1 + 0.2], { color: '#d8d0c4', rim: false });
       box(p, [OFF.x0 - 0.25, 0, OFF.z0 - 0.25], [OFF.x1 + 0.25, FY + WALL_H, OFF.z0 + 0.05], {
@@ -152,9 +153,6 @@ function background() {
         color: C.dark,
         left: signTex('CENTRO DE DATOS', { u0: dcx - 2.8, u1: dcx + 2.8, top: FY + WALL_H + 2.0, bottom: FY + WALL_H + 0.9, along: 'x', bg: '#2e2a3a', ink: C.teal, border: '#4a4058' }),
       });
-    },
-    { size: 2048 },
-  );
 }
 
 // ── Muros bajos (en tramos, para que se ordenen bien con lo que hay delante y detrás) ──
@@ -218,7 +216,7 @@ function glass(): Draw[] {
 // ── Piezas ───────────────────────────────────────────────
 
 /** Mesa genérica a cierta altura de suelo. */
-function tableAt(p: Px, cx: number, cz: number, w: number, d: number, h: number, top: string, legs: string, y0 = FY) {
+export function tableAt(p: Px, cx: number, cz: number, w: number, d: number, h: number, top: string, legs: string, y0 = FY) {
   const x0 = cx - w / 2;
   const x1 = cx + w / 2;
   const z0 = cz - d / 2;
@@ -234,7 +232,7 @@ function tableAt(p: Px, cx: number, cz: number, w: number, d: number, h: number,
 }
 
 /** Pantalla que mira al espectador: `fn(u, v)` en texels (16/m) con origen arriba a la izquierda. */
-function screenFace(x0: number, x1: number, y0: number, y1: number, fn: (u: number, v: number) => string): Tex {
+export function screenFace(x0: number, x1: number, y0: number, y1: number, fn: (u: number, v: number) => string): Tex {
   return (x, y) => {
     const u = Math.floor((x - x0) * 16);
     const v = Math.floor((y1 - y) * 16);
@@ -244,7 +242,7 @@ function screenFace(x0: number, x1: number, y0: number, y1: number, fn: (u: numb
 }
 
 /** Puesto: mesa blanca, monitor mirando a quien se sienta (de espaldas a nosotros) y la persona. */
-function desk(id: string, x: number, z: number, who: number | null, screen: string, frame: number, station: string, shirt?: string, y0 = FY, typing = true): Draw[] {
+export function desk(id: string, x: number, z: number, who: number | null, screen: string, frame: number, station: string, shirt?: string, y0 = FY, typing = true): Draw[] {
   const out: Draw[] = [
     {
       key: x + z,
@@ -271,11 +269,11 @@ function desk(id: string, x: number, z: number, who: number | null, screen: stri
   return out;
 }
 
-function personAt(id: string, x: number, y: number, z: number, i: number, facing: 'front' | 'back', frame: number, station: string, shirt?: string, key = x + z): Draw {
+export function personAt(id: string, x: number, y: number, z: number, i: number, facing: 'front' | 'back', frame: number, station: string, shirt?: string, key = x + z): Draw {
   return { key, station, s: sprite(`c|p|${id}|${i}|${facing}|${frame}|${shirt ?? ''}`, (p) => person(p, ...proj(x, y, z), i, facing, frame, shirt), { at: [x, y + 0.5, z] }) };
 }
 
-function plant(id: string, x: number, z: number, station: string, y0 = FY): Draw {
+export function plant(id: string, x: number, z: number, station: string, y0 = FY): Draw {
   return {
     key: x + z,
     station,
@@ -1051,7 +1049,7 @@ const CARPETS: Draw[] = (Object.keys(ROOMS) as RoomId[]).map((id) => {
   };
 });
 
-function scene(s: GameState, t: number): Draw[] {
+export function campusDraws(s: GameState, t: number): Draw[] {
   const frame = Math.floor(t * 6) % 2;
   return [
     ...CARPETS,
@@ -1077,7 +1075,7 @@ export const CAMPUS_2D: SceneDef = {
   id: 'campus',
   bg: '#7fb0d8',
   background,
-  draws: scene,
+  draws: campusDraws,
   labels: {
     research: () => 'Investigación',
     data: () => 'Anotación y datos',

@@ -58,7 +58,7 @@ export function tickInPlace(s: GameState, dt: number): GameState {
   s.costPerSecond = running;
   s.reputation = clamp(s.reputation, 0, 100);
   s.hype = clamp(s.hype, 0, 100);
-  s.expectation = clamp(s.expectation, 0, 100); // misma escala que la capacidad
+  s.expectation = clamp(s.expectation, 0, B.END_AGI_CAP); // misma escala que la capacidad
   recordHistory(s, dt);
   return s;
 }

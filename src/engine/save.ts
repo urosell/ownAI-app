@@ -1,4 +1,5 @@
-import { initialState, SAVE_VERSION, type GameState } from './state';
+import { rivalSurgeMax } from './formulas';
+import { initialState, SAVE_VERSION, type GameState, type Rival } from './state';
 
 export const SAVE_KEY = 'ownai_save_v1';
 
@@ -18,6 +19,13 @@ const MIGRATIONS: Record<number, Migration> = {
     const levels: Record<string, number> = {};
     for (const [k, v] of Object.entries(up)) levels[k] = v === true ? 1 : Number(v) || 0;
     return { ...st, upgrades: levels };
+  },
+  // v2 → v3: la capacidad pasa de 100. Si ya estabas en la Fase 3, los rivales empiezan su segunda oleada ahora.
+  2: (st) => {
+    if (Number(st.phase) < 3 || !Array.isArray(st.rivals)) return st;
+    const at = Number(st.t) || 0;
+    const rivals = (st.rivals as Rival[]).map((r) => (r.surge ? r : { ...r, surge: { max: rivalSurgeMax(r), at } }));
+    return { ...st, rivals };
   },
 };
 

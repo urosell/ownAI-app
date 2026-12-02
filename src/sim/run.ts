@@ -6,7 +6,7 @@ const TARGETS: [number, number][] = [
   [5, 10],
   [15, 25],
   [30, 45],
-  [30, 45],
+  [45, 90], // la Fase 3 es ahora la más larga: hay que escalar de ~100 a la AGI (140)
 ];
 
 const f = (x: number) => (Number.isFinite(x) ? x.toFixed(1).padStart(6) : '     —');

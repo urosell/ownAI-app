@@ -1,4 +1,6 @@
 // Ayudas al pasar el ratón por las etiquetas de los paneles (clave = texto de la etiqueta).
+import { B } from '../engine/balance';
+
 export const HELP: Record<string, string> = {
   // Fase 0
   Llegan: 'Prompts nuevos por segundo. Suben con la reputación (hasta ×3 a 100), con el marketing y bajando el precio.',
@@ -15,7 +17,7 @@ export const HELP: Record<string, string> = {
   Tokens: 'Cuántos de tus datos usas para entrenar. Más tokens = más capacidad, pero la ganancia se satura hacia los 600 M y el coste y el tiempo crecen en línea recta.',
   Épocas: 'Cuántas veces repasa el modelo los datos. 3 es lo mejor (×1,1); 2 da casi lo mismo (×1,0) por menos coste; con 4 o 5 se sobreajusta y empeora.',
   'Computación C = 6·N·D': 'FLOPs que cuesta el entrenamiento: 6 × parámetros × tokens vistos (tokens × épocas). De aquí salen el coste y la duración.',
-  'Capacidad esperada': 'Capacidad (0–100) que tendrá el modelo si sale bien. En la Fase 1 decide cuántos usuarios puedes tener (capacidad² × 0,5 × (1 + reputación/100)); en la Fase 2, la demanda de tu API (crece con la capacidad al cubo). A los preentrenados el SFT les suma +5.',
+  'Capacidad esperada': `Capacidad que tendrá el modelo si sale bien. Hasta ~90 crece despacio con el tamaño; a partir de ahí (modelos más grandes de lo que permite la Fase 2) aparecen habilidades emergentes y cada vez que duplicas el cómputo ganas bastante más. La AGI está en ${B.END_AGI_CAP}. En la Fase 1 decide cuántos usuarios puedes tener (capacidad² × 0,5 × (1 + reputación/100)); en la Fase 2, la demanda de tu API (crece con la capacidad al cubo). A los preentrenados el SFT les suma +5.`,
   'Duración estimada': 'Segundos que tardará con las GPUs asignadas a entrenar (mínimo 10 s). Más GPUs o más reparto hacia "entrenar" = más rápido.',
   Modelo: 'Nombre del modelo que se está entrenando.',
   Gastado: 'Dinero que llevas metido en este entrenamiento. Si falla sin checkpoints, se pierde.',
@@ -103,7 +105,7 @@ export const HELP: Record<string, string> = {
   'Cumplimiento normativo': 'De 0 a 100. Baja 15 cada vez que lanzas sin evaluar. Por debajo de 30: multas (5 % de los ingresos del trimestre) y comparecencias que bloquean los lanzamientos.',
   'Por debajo de 30: multas y comparecencias': 'Sube el cumplimiento evaluando modelos antes de lanzarlos (+10) o con lobby (+5).',
   'Comparecencia: lanzamientos bloqueados': 'Mientras dure, no puedes lanzar modelos.',
-  Seguridad: 'De 0 a 1. Reduce los incidentes graves al lanzar. Si llegas a capacidad 98 con seguridad ≥ 0,6 tienes el final "AGI"; por debajo, "AGI sin frenos".',
+  Seguridad: `De 0 a 1. Reduce los incidentes graves al lanzar. Si llegas a capacidad ${B.END_AGI_CAP} con seguridad ≥ 0,6 tienes el final "AGI"; por debajo, "AGI sin frenos".`,
   'Equipos de seguridad': 'Cada equipo suma +0,12 de seguridad y cuesta 2 investigadores y 300 ideas.',
   'P(incidente grave) por lanzamiento': '0,15 × (1 − seguridad). Un incidente: hype −40 y cumplimiento −30.',
 

@@ -36,6 +36,23 @@ describe('ley de escalado', () => {
     expect(capabilityFromLoss(chinchillaLoss(1e9, 2e10))).toBeCloseTo(32, 0);
     expect(capabilityFromLoss(chinchillaLoss(1e12, 2e13))).toBeGreaterThan(90);
   });
+
+  it('pasa de 100 con modelos de Fase 3 sin cambiar los de Fase 2', () => {
+    const E = B.CH_E;
+    const linear = (N: number, D: number) => (100 * (B.L_REF - chinchillaLoss(N, D))) / (B.L_REF - B.E_BASE);
+    // El mayor modelo de la Fase 2 sigue en el tramo lineal.
+    expect(capabilityFromLoss(chinchillaLoss(1e11, 1e13), E)).toBeCloseTo(linear(1e11, 1e13), 6);
+    // Continuo en la rodilla y creciente después.
+    const knee = B.L_REF - (B.L_REF - B.E_BASE) + B.CAP_KNEE_R - (B.E_BASE - E);
+    expect(capabilityFromLoss(knee + 1e-9, E)).toBeCloseTo(capabilityFromLoss(knee - 1e-9, E), 4);
+    const big = capabilityFromLoss(chinchillaLoss(2e12, 4e13), E);
+    expect(big).toBeGreaterThan(100);
+    expect(capabilityFromLoss(chinchillaLoss(1e13, 2e14), E)).toBeGreaterThan(big);
+    // Una arquitectura mejor (E más baja) suma lo mismo dentro y fuera de la rodilla.
+    const E2 = E * 0.9;
+    const bonus = (100 * (E - E2)) / (B.L_REF - B.E_BASE);
+    expect(capabilityFromLoss(chinchillaLoss(2e12, 4e13, E2), E2) - big).toBeCloseTo(bonus, 6);
+  });
 });
 
 describe('tick', () => {
@@ -160,5 +177,14 @@ describe('guardado', () => {
     delete s.automation;
     const back = deserialize(JSON.stringify({ version: 1, state: s }));
     expect(back.automation).toBeDefined();
+  });
+
+  it('v2 → v3: una partida en la Fase 3 da a los rivales su segunda oleada', () => {
+    const s = initialState(3);
+    s.phase = 3;
+    s.t = 4000;
+    s.rivals = [{ id: 'closedai', name: 'ClosedAI', capMax: 99.7, r: 0.00069, t0: -2787, bornAt: 0, releasedCapability: 95, nextReleaseQ: 9, founded: false }];
+    const back = deserialize(JSON.stringify({ version: 2, state: s }));
+    expect(back.rivals[0].surge).toEqual({ max: B.RIVAL_SURGE.closedai, at: 4000 });
   });
 });

@@ -83,6 +83,11 @@ export const B = {
   CH_E: 1.69,
   L_REF: 3.0,
   E_BASE: 1.69,
+  // Por debajo de esta loss reducible la capacidad deja de ser lineal: cada vez que la reduces a la mitad
+  // ganas CAP_TAIL_PER_HALVING puntos (habilidades emergentes). Así se puede pasar de 100 escalando en la Fase 3.
+  // Las fases 1 y 2 no llegan a la rodilla, así que no cambian.
+  CAP_KNEE_R: 0.15,
+  CAP_TAIL_PER_HALVING: 110,
   CHINCHILLA_TOKENS_PER_PARAM: 20,
   FLOPS_PER_PARAM_TOKEN: 6,
 
@@ -90,6 +95,7 @@ export const B = {
   TRAIN_MIN_SECONDS: 10,
   TRAIN_FIXED_COST: 50, // € de preparación por entrenamiento
   TRAIN_COST_PER_FLOP: 2e-17, // energía + operaciones
+  TRAIN_COST_MULT_P3: 0.05, // en la Fase 3 entrenar cuesta sobre todo GPUs y energía, que ya pagas aparte: el FLOP sale ×0,05
   P_PHASE: { 1: 0.28, 2: 0.45, 3: 0.6, 4: 0.6 } as Record<number, number>,
   ABLATION_OPTIONS: [0, 0.05, 0.1] as const,
   ABLATION_BONUS: [0, 0.08, 0.12] as const,
@@ -128,6 +134,7 @@ export const B = {
   LAWSUIT_UNIT_P2: 1e10, // en Fase 2+ el riesgo sube 0,1 por cada 1e10 tokens
   DATA_MAX_REPEAT: 4, // D puede repetir el dataset hasta 4 veces (Muennighoff et al. 2023)
   LICENSE_DEAL_P2: { cost: 2e6, tokens: 2e11 },
+  LICENSE_DEAL_P3: { cost: 2e7, tokens: 2e12 }, // acuerdos con editoriales enteras
   QUALITY: { clean: 1.0, scraped: 0.8, licensed: 1.0, synthetic: 1.0 },
   LAWSUIT_RISK_PER_1E8: 0.1, // puntos % por cada 1e8 tokens scrapeados
   LAWSUIT_RISK_MAX: 40,
@@ -213,10 +220,10 @@ export const B = {
   // ── Pre y post-entrenamiento (Fase 2) ───────────────────
   PRETRAIN_LOG_N_MIN: 9,
   PRETRAIN_LOG_N_MAX: 11,
-  PRETRAIN_LOG_N_MAX_P3: 12.3,
+  PRETRAIN_LOG_N_MAX_P3: 13,
   PRETRAIN_LOG_D_MIN: 10,
   PRETRAIN_LOG_D_MAX: 13,
-  PRETRAIN_LOG_D_MAX_P3: 13.6,
+  PRETRAIN_LOG_D_MAX_P3: 14.5,
   SFT_C_FRACTION: 0.01,
   SFT_CAP_BONUS: 5,
   RLHF_LOW: 40,
@@ -235,6 +242,8 @@ export const B = {
   VAL_ARR_HYPE_DIV: 10,
   VAL_CAP_K: 2e5,
   VAL_CAP_EXP: 1.5,
+  // Por encima de 100 los inversores pagan por estar en la frontera: + K·(cap − 100)².
+  VAL_FRONTIER_K: 2.5e7,
   SECONDS_PER_YEAR: 31536000,
   ROUND_FRACTION: 0.2,
   ROUND_DILUTION: 15,
@@ -314,6 +323,11 @@ export const B = {
     { id: 'anthropomorphic', name: 'Anthropomorphic', capMax: 97.5, r: 0.000572, t0: -3349 },
     { id: 'gemelo', name: 'Gemelo Labs', capMax: 94, r: 0.00058, t0: -3486 },
   ],
+  // En la Fase 3 los rivales escalan otra vez: suman surge / (1 + e^(−r·(t − t0))) desde que entras.
+  RIVAL_SURGE: { closedai: 35, anthropomorphic: 31, gemelo: 27 } as Record<string, number>,
+  RIVAL_FOUNDED_SURGE: 20,
+  RIVAL_SURGE_R: 0.003,
+  RIVAL_SURGE_T0: 1200,
   RIVAL_RELEASE_Q: [2, 4] as const,
   RIVAL_FOUNDED_CAPMAX: 85,
   MAX_FOUNDED_RIVALS: 3,
@@ -364,6 +378,7 @@ export const B = {
   SAFETY_BASE: 0.2,
   LOBBY_SCANDAL_HYPE: -15,
   AUTO_BUY_RESERVE: 0.5, // la auto-compra gasta como mucho la mitad del dinero en cada compra
+  AUTO_BUY_CUSHION_SECONDS: 600, // …y nunca el colchón de 10 minutos de gastos
   AUTO_TRAIN_DURATIONS: [120, 300, 600, 900], // la auto-entrenadora prueba estas duraciones (s), de menor a mayor
   SAFETY_CUT_IDEAS_MULT: 1.2,
   INCIDENT_P: 0.15,
@@ -416,7 +431,7 @@ export const B = {
   },
 
   // ── Finales ─────────────────────────────────────────────
-  END_AGI_CAP: 98,
+  END_AGI_CAP: 140,
   END_AGI_SAFETY: 0.6,
   END_IPO_VALUATION: 5e11,
   END_IPO_PROFIT_QUARTERS: 2,

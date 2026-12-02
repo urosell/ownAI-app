@@ -17,6 +17,7 @@ import {
   totalTokens,
   wrapperUserCapacity,
   wrapperUsersTarget,
+  licenseDeal,
 } from '../../engine/formulas';
 import type { GameState, NicheId } from '../../engine/state';
 import { NICHES, TIPS } from '../../content/text';
@@ -78,7 +79,7 @@ export function ComputePanel({ s, d }: { s: GameState; d: Dispatch }) {
 export function DataPanel({ s, d }: { s: GameState; d: Dispatch }) {
   const t = totalTokens(s) || 1;
   const p = s.data;
-  const licensedCost = s.phase >= 2 ? B.LICENSE_DEAL_P2.cost : B.LICENSED_COST;
+  const licensedCost = s.phase >= 2 ? licenseDeal(s).cost : B.LICENSED_COST;
   return (
     <Panel title="Datos" id="data">
       <Row label="Tokens disponibles" tip={HELP["Tokens disponibles"]} value={fmt(totalTokens(s))} />

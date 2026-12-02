@@ -269,7 +269,8 @@ export function quarterlyPoach(s: GameState): void {
     const mine = activeCapability(s);
     // Empiezan cerca de tu capacidad actual y crecen rápido.
     const r = B.RIVAL_FOUNDED_R;
-    const capMax = B.RIVAL_FOUNDED_CAPMAX;
+    // En la Fase 3 nacen ya cerca de tu nivel (sin segunda oleada: la llevan puesta).
+    const capMax = Math.max(B.RIVAL_FOUNDED_CAPMAX, mine + 5);
     const start = clamp(mine - 5, 10, capMax - 1);
     const t0 = Math.log(capMax / start - 1) / r; // cap(0) = start
     s.rivals.push(makeRival(s, { id: `founded${s.rivals.length}`, name, capMax, r, t0 }, s.rivals.length, true));
@@ -286,9 +287,10 @@ export function quarterlyRivals(s: GameState): void {
     if (cap > r.releasedCapability) {
       const frontier = Math.max(myBoardCapability(s), ...s.rivals.map((x) => x.releasedCapability));
       r.releasedCapability = cap;
-      const drop = cap > frontier ? B.MARKET_PRICE_DROP : B.MARKET_PRICE_DROP_MINOR;
+      // En la Fase 3 los saltos ya se esperan: solo baja el precio (poco) quien supera al mejor del mercado.
+      const drop = s.phase < 3 ? (cap > frontier ? B.MARKET_PRICE_DROP : B.MARKET_PRICE_DROP_MINOR) : cap > frontier ? B.MARKET_PRICE_DROP_MINOR : 0;
       dropMarketPrice(s, drop);
-      addLog(s, 'press', `${r.name} lanza un modelo nuevo (capacidad ${cap}). El precio de mercado cae un ${Math.round(drop * 100)} %.`);
+      addLog(s, 'press', `${r.name} lanza un modelo nuevo (capacidad ${cap}).${drop > 0 ? ` El precio de mercado cae un ${Math.round(drop * 100)} %.` : ''}`);
     }
     r.nextReleaseQ = s.board.quarter + randInt(s, B.RIVAL_RELEASE_Q[0], B.RIVAL_RELEASE_Q[1]);
   }
@@ -314,7 +316,7 @@ export function quarterlyContracts(s: GameState): void {
     id: s.nextLogId,
     client: pick(s, CONTRACT_CLIENTS),
     text: pick(s, CONTRACT_ASKS),
-    minCapability: Math.round(clamp(cap + randInt(s, -8, 3), 10, 99)),
+    minCapability: Math.round(clamp(cap + randInt(s, -8, 3), 10, B.END_AGI_CAP - 1)),
     tokensPerSecond: tps,
     revenuePerSecond: revenue,
     remaining: B.CONTRACT_OFFER_TTL,

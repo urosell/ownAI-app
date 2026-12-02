@@ -109,3 +109,39 @@ Investigadores: 0,15 ideas/s (sénior 0,75), +3 % de P (sénior +6 %, tope 25 %)
 Para compensar: la base de P de la Fase 1 sube de 0,25 a 0,28 (sustituye al +5 % que daban los checkpoints) y la primera arquitectura cuesta 12.000 ideas en vez de 4.000 (las ideas extra eran lo que más acortaba la Fase 2). La simulación es muy sensible a la capacidad: con know-how de hasta +6 y razonamiento de hasta +10 la Fase 2 bajaba a 11 min y la Fase 3 a 16.
 
 Simulación tras el cambio (20 semillas): Fase 1 19,6 · Fase 2 32,7 · Fase 3 41,5 · total 100,8 min. Finales: AGI ×16, AGI sin frenos ×3, adquisición ×1.
+
+
+## Más allá de 100: la Fase 3 vuelve a ser de escalar
+
+Problema: con 2 niveles de arquitectura (que se compran en la Fase 2), el modelo más grande de la Fase 2 ya daba ~95 de base, y con SFT, know-how y razonamiento pasaba de 100. La AGI (98) se alcanzaba nada más entrar en la Fase 3 y los centros de datos, la energía y los chips no servían para nada.
+
+**Capacidad sin techo.** `capabilityFromLoss(L, E)` sigue siendo lineal en la loss mientras la loss reducible R = L − E sea ≥ `CAP_KNEE_R` (0,15). Por debajo de la rodilla, cada vez que R se reduce a la mitad el modelo gana `CAP_TAIL_PER_HALVING` (110) puntos («habilidades emergentes»): unos +55 por cada ×10 de cómputo. La arquitectura suma lo mismo en los dos tramos. Ningún modelo de la Fase 2 llega a la rodilla (el mayor tiene R = 0,168), así que las Fases 1 y 2 no cambian. Se quitan los topes de 100 en la capacidad, la expectativa (ahora hasta la AGI) y los contratos.
+
+| Cómputo (reparto óptimo) | 1e24 | 1e25 | 3e25 | 1e26 | 3e26 |
+|---|---|---|---|---|---|
+| Capacidad base (sin arquitectura ni extras) | 83 | 88 | 103 | 132 | 158 |
+
+**AGI en 140** (`END_AGI_CAP`, antes 98). Se exploró 150: el bot necesitaba ~150 min de Fase 3.
+
+**Rivales: segunda oleada.** Al entrar en la Fase 3 cada rival suma `RIVAL_SURGE` (35/31/27; los fundados en la Fase 2, 20) con una logística de 40 min (`RIVAL_SURGE_R`, `RIVAL_SURGE_T0`). El líder acaba en ~135: la junta pide ~130. Los fundados en la Fase 3 nacen cerca de tu capacidad. En la Fase 3 los lanzamientos de rivales solo bajan el precio un 5 % si superan al mejor del mercado (con la oleada, el −15 % hundía el precio al mínimo en media hora). El rival fundado «ClosedAI» pasa a llamarse «OpenestAI» para no repetir nombre.
+
+**Economía de la Fase 3.**
+- `TRAIN_COST_MULT_P3` = 0,05: el FLOP de entrenamiento sale 20 veces más barato; lo caro son las GPUs y la energía. Sin esto, un entrenamiento de 1e26 costaba más que toda la caja de la fase.
+- Límites de tamaño en la Fase 3: N hasta 1e13 y D hasta 3e14 (antes 2e12 y 4e13).
+- `LICENSE_DEAL_P3`: 2e12 tokens por 20 M€ (el de la Fase 2 se quedaba corto).
+- `VAL_FRONTIER_K`: por encima de 100 la valoración suma 2,5e7 · (cap − 100)².
+
+**Fallos arreglados por el camino** (afectaban también a los jugadores con agentes):
+- La auto-entrenadora comparaba la capacidad con SFT pero sin restar cuantización y destilación: entrenaba modelos que no mejoraban el actual.
+- La auto-compra no construía un centro de datos hasta quedarse sin huecos, y sin centro de datos cada GPU cuesta un 3 % más que la anterior (tras ~250 GPUs, millones cada una). Ahora lo construye también cuando las GPUs se disparan de precio.
+- La auto-compra solo añadía energía si las GPUs que ya tenías la superaban, y solo compraba GPUs si sobraba energía: nunca compraba. Ahora pide energía para las GPUs que quiere comprar.
+- La auto-compra deja un colchón de 10 minutos de gastos (`AUTO_BUY_CUSHION_SECONDS`).
+
+**Bot.** Entrena el modelo más grande que puede pagar en la Fase 3 (no el más corto). No compra la auto-entrenadora. No recorta el alquiler mientras entrena (la caída de ingresos lo llevaba a una espiral). En la Fase 3 gasta caja en alquiler. Contrata seguridad antes que mejoras. Guarda empresa: en la Fase 2 solo levanta rondas por debajo del 60 % de dilución. Nueva traza: `npx tsx src/sim/p3.ts <semilla>`.
+
+Simulación (20 semillas): Fase 1 19,6 · Fase 2 33,4 · Fase 3 79,6 · total 139,7 min. Finales: AGI ×19, adquisición ×1. El objetivo de la Fase 3 en `run.ts` pasa de 30–45 a 45–90 min: ahora es la fase más larga a propósito.
+
+### A vigilar
+- La Fase 3 depende mucho de la economía: el bot llega a ~120 en 30–40 min y luego va a la velocidad de sus ingresos. Un jugador que compre GPUs y centros de datos debería ir bastante más rápido; hay que probarlo con gente.
+- Una semilla se queda 116 min en la Fase 2 porque el bot ahorra empresa y no levanta rondas.
+- Un jugador con mucha caja al entrar en la Fase 3 puede lanzar un 1e26 y casi llegar a la AGI de golpe, si tiene GPUs para hacerlo en un tiempo razonable (unas 100.000).

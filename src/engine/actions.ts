@@ -17,6 +17,7 @@ import {
   canBuyUpgrade,
   upgradeMaxLevel,
   trainingFlopsPerSecond,
+  licenseDeal,
 } from './formulas';
 import { addLog } from './log';
 import { enterPhase } from './phase';
@@ -210,9 +211,16 @@ registerActions({
   buyLicensed: (s) => {
     if (s.phase < 1) return;
     if (s.phase >= 2) {
-      if (spend(s, B.LICENSE_DEAL_P2.cost)) {
-        s.data.licensed += B.LICENSE_DEAL_P2.tokens;
-        addLog(s, 'info', 'Acuerdo de licencia con un foro enorme. Sus usuarios se enteran por la prensa.');
+      const deal = licenseDeal(s);
+      if (spend(s, deal.cost)) {
+        s.data.licensed += deal.tokens;
+        addLog(
+          s,
+          'info',
+          s.phase >= 3
+            ? 'Compras el archivo entero de una editorial centenaria. Los autores se enteran por la prensa.'
+            : 'Acuerdo de licencia con un foro enorme. Sus usuarios se enteran por la prensa.',
+        );
       }
     } else if (spend(s, B.LICENSED_COST)) {
       s.data.licensed += B.LICENSED_TOKENS;

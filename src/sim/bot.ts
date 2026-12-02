@@ -28,6 +28,9 @@ import {
   canBuyUpgrade,
   wrapperUserCapacity,
   wrapperUsersTarget,
+  licenseDeal,
+  capabilityAfterSft,
+  datacenterGpuUnitCost,
 } from '../engine/formulas';
 import { planFinetune, planPretrain } from '../engine/phases/training';
 import { datacenterCost } from '../engine/phases/frontier';
@@ -119,7 +122,9 @@ function phase1(s: GameState) {
 
 function phase2plus(s: GameState) {
   if (!s.scraping) act(s, { type: 'setScraping', on: true });
-  buyUpgrades(s);
+  // La seguridad va antes que las mejoras: si no, las ideas nunca llegan para el equipo.
+  if (s.phase >= 3 && s.safety < B.END_AGI_SAFETY + 0.05 && s.researchers + s.seniorResearchers >= 6) act(s, { type: 'hireSafetyTeam' });
+  else buyUpgrades(s);
   act(s, { type: 'setEquity', value: 0.5 });
 
   const training = handleRun(s);
@@ -139,12 +144,18 @@ function phase2plus(s: GameState) {
     const flops = trainingFlopsPerSecond({ ...s, gpuAlloc: 0.6 });
     const ablation = s.researchers + s.seniorResearchers > 0 ? 0.1 : 0;
     const maxN = 10 ** (s.phase >= 3 ? B.PRETRAIN_LOG_N_MAX_P3 : B.PRETRAIN_LOG_N_MAX);
-    for (const secs of [120, 300, 600, 900]) {
+    // Fase 2: la duración más corta que mejore. Fase 3: el entrenamiento más grande que se pueda pagar.
+    const durations = s.phase >= 3 ? [900, 600, 300, 120] : [120, 300, 600, 900];
+    for (const secs of durations) {
       const { N, D } = optimalND(flops * secs);
-      if (D > maxPretrainTokens(s) || N > maxN || N < 1e9) break;
-      const plan = planPretrain(s, { N, D, ablation });
-      if (!plan.ok || plan.cost > s.money * 0.5) break;
-      if (plan.capability > activeCapability(s) - B.SFT_CAP_BONUS + 2) {
+      const fits = D <= maxPretrainTokens(s) && N <= maxN && N >= 1e9;
+      const plan = fits ? planPretrain(s, { N, D, ablation }) : null;
+      const affordable = !!plan && plan.ok && plan.cost <= s.money * 0.5;
+      if (!affordable) {
+        if (s.phase >= 3) continue;
+        break;
+      }
+      if (capabilityAfterSft(s, plan.capability) > activeCapability(s) + 2) {
         if (plan.p.p >= P_THRESHOLD) act(s, { type: 'startPretrain', params: { N, D, ablation } });
         break;
       }
@@ -165,7 +176,8 @@ function phase2plus(s: GameState) {
   }
 
   // Rondas: siempre que se pueda
-  if (!canRaise(s)) act(s, { type: 'raiseRound' });
+  // Guarda empresa para la Fase 3, donde la frontera se paga mucho mejor.
+  if (!canRaise(s) && (s.phase >= 3 || s.dilution < 60)) act(s, { type: 'raiseRound' });
 
   // Energía y huecos (Fase 3)
   if (s.phase >= 3 && !s.automation.autoBuy) {
@@ -176,13 +188,14 @@ function phase2plus(s: GameState) {
       else if (!building) act(s, { type: 'buildPlant', kind: s.money > B.NUCLEAR_COST * 1.5 ? 'nuclear' : 'solar' });
     }
     const free = gpuSlots(s) - ownedGpus(s);
-    if (free < 1000 && !s.datacenters.some((d) => d.buildRemaining > 0) && s.money > datacenterCost('norway') * 2) {
+    const pricey = datacenterGpuUnitCost(s) > B.GPU.datacenter.baseCost * 3;
+    if ((free < 1000 || pricey) && !s.datacenters.some((d) => d.buildRemaining > 0) && s.money > datacenterCost('norway') * 1.5) {
       act(s, { type: 'buildDatacenter', location: 'norway' });
     }
     if (!s.ownChips && s.chipsRemaining <= 0 && s.money > B.CHIPS_COST * 3) act(s, { type: 'researchChips' });
     if (s.safety < B.END_AGI_SAFETY + 0.05 && s.researchers + s.seniorResearchers >= 6) act(s, { type: 'hireSafetyTeam' });
     if (s.compliance < 35 && s.money > B.LOBBY_COST * 10) act(s, { type: 'lobby' });
-    for (const id of ['autoResearch', 'autoTrain', 'autoBuy'] as const) act(s, { type: 'buyAutomation', id });
+    for (const id of ['autoResearch', 'autoBuy'] as const) act(s, { type: 'buyAutomation', id });
     if (s.ipoAvailable) act(s, { type: 'goPublic' });
   }
 
@@ -200,8 +213,11 @@ function phase2plus(s: GameState) {
   }
 
   // Nube: el alquiler no se come más del 40 % de los ingresos
-  const rentBudget = (s.revenuePerSecond * 0.4) / B.GPU.rented.rentPerSecond;
-  const wantRent = Math.floor(Math.max(0, rentBudget));
+  // En la Fase 3 también se gasta caja: lo que aguante 15 minutos de alquiler.
+  const rentSpend = Math.max(s.revenuePerSecond * 0.4, s.phase >= 3 ? s.money / 900 : 0);
+  const rentBudget = rentSpend / B.GPU.rented.rentPerSecond;
+  // Mientras entrena, la inferencia baja y con ella los ingresos: no recortar entonces (evita la espiral).
+  const wantRent = Math.floor(Math.max(0, rentBudget, training || s.postRun ? s.gpus.rented : 0));
   if (wantRent > s.gpus.rented * 1.1 + 10) act(s, { type: 'rentGpus', delta: wantRent - s.gpus.rented });
   else if (wantRent < s.gpus.rented * 0.9) act(s, { type: 'rentGpus', delta: wantRent - s.gpus.rented });
 
@@ -210,7 +226,8 @@ function phase2plus(s: GameState) {
   else if (s.money >= researcherCost(s) * 4 && s.researchers < 20) act(s, { type: 'hireResearcher' });
 
   // Datos
-  if (maxPretrainTokens(s) < 1e13 && s.money >= B.LICENSE_DEAL_P2.cost * 10) act(s, { type: 'buyLicensed' });
+  const wantTokens = s.phase >= 3 ? 4e13 : 1e13;
+  if (maxPretrainTokens(s) < wantTokens && s.money >= licenseDeal(s).cost * 10) act(s, { type: 'buyLicensed' });
 }
 
 /** Una decisión del bot (se llama una vez por segundo de juego). */

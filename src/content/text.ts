@@ -131,7 +131,7 @@ export const POACH_TEXTS = [
 ];
 
 export const NEW_RIVAL_TEXT = '{n} ex-empleados fundan "{name}". Ya tienen más financiación que tú.';
-export const FOUNDED_RIVAL_NAMES = ['OpenerAI', 'ClosedAI', 'Ex-OwnAI Labs', 'Safe Superhype Inc.', 'Mistraleño'];
+export const FOUNDED_RIVAL_NAMES = ['OpenerAI', 'OpenestAI', 'Ex-OwnAI Labs', 'Safe Superhype Inc.', 'Mistraleño'];
 
 export const PHASE_INTRO: Record<number, string> = {
   1: 'Has comprado tu primera GPU. Por fin una IA de verdad. Más o menos.',

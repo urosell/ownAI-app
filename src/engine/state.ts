@@ -118,6 +118,8 @@ export interface Rival {
   releasedCapability: number;
   nextReleaseQ: number;
   founded: boolean;
+  /** Segunda oleada de la Fase 3: capacidad extra y momento (s) en que empieza. */
+  surge?: { max: number; at: number };
 }
 
 export interface Datacenter {
@@ -285,7 +287,7 @@ export interface GameState {
   prestige: { papers: number; runs: number; endingsSeen: EndingId[]; unlockedModifiers: ModifierId[] };
 }
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export function initialState(
   seed = Date.now() >>> 0,

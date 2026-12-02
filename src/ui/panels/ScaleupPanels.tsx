@@ -174,9 +174,9 @@ export function HypePanel({ s, d }: { s: GameState; d: Dispatch }) {
       <Row label="Hype" tip={HELP["Hype"]} value={fmt(s.hype, { decimals: 0 })} />
       <Bar value={s.hype / 100} color="#ff6fa8" />
       <Row label="Capacidad real" tip={HELP["Capacidad real"]} value={fmt(cap, { decimals: 0 })} />
-      <Bar value={cap / 100} color="#5fd3bc" />
+      <Bar value={cap / B.END_AGI_CAP} color="#5fd3bc" />
       <Row label="Expectativa" tip={HELP["Expectativa"]} value={fmt(s.expectation, { decimals: 0 })} />
-      <Bar value={s.expectation / 100} color="#F5A623" />
+      <Bar value={s.expectation / B.END_AGI_CAP} color="#F5A623" />
       <Warn label="Deuda de expectativas" tip={HELP["Deuda de expectativas"]} value={fmt(debt, { decimals: 0 })} />
       <Btn onClick={() => d({ type: 'promise' })} disabled={promiseIn > 0} tip={TIPS.promise}>
         {promiseIn > 0 ? `Prometer otra vez en ${Math.ceil(promiseIn)} s` : `Prometer “${nextPromiseText(s)}”`}

@@ -22,6 +22,8 @@ import {
   nextUpgrade,
   canBuyUpgrade,
   trainingFlopsPerSecond,
+  rivalSurgeMax,
+  capabilityAfterSft,
 } from '../formulas';
 import { addLog } from '../log';
 import { PHASE_SETUP } from '../phase';
@@ -39,6 +41,8 @@ PHASE_SETUP[3] = (s) => {
   s.gridMW = Math.ceil(powerDemandMW(s));
   s.colocationSlots = Math.max(B.GARAGE_SLOTS, ownedGpus(s));
   s.safety = Math.max(s.safety, B.SAFETY_BASE);
+  // Los rivales también montan sus propios centros de datos: empieza su segunda oleada.
+  for (const r of s.rivals) r.surge = { max: rivalSurgeMax(r), at: s.t };
 };
 
 // ── Lanzamientos: regulación e incidentes ────────────────
@@ -209,7 +213,7 @@ function autoTrain(s: GameState): void {
     if (D > maxPretrainTokens(s) || N > 10 ** B.PRETRAIN_LOG_N_MAX_P3) return;
     const plan = planPretrain(s, { N, D, ablation: 0.1 });
     if (!plan.ok || trainingCost(s, plan.C, 0.1) > s.money * 0.5) return;
-    if (plan.capability + B.SFT_CAP_BONUS > activeCapability(s) + 1) {
+    if (capabilityAfterSft(s, plan.capability) > activeCapability(s) + 1) {
       startPretrain(s, { N, D, ablation: 0.1 });
       return;
     }
@@ -227,16 +231,26 @@ function autoBuy(s: GameState): void {
     return;
   }
   const free = gpuSlots(s) - ownedGpus(s);
-  if (free < 100 && !building) {
+  // Sin huecos, o con las GPUs disparadas de precio (sin centro de datos propio no hay compras al por mayor).
+  const pricey = datacenterGpuUnitCost(s) > B.GPU.datacenter.baseCost * 3;
+  if ((free < 100 || pricey) && !building) {
     const best = [...B.LOCATIONS].sort((a, b) => datacenterCost(a.id) * a.energyMult - datacenterCost(b.id) * b.energyMult)[0];
     if (s.money > datacenterCost(best.id) * 2) buildDatacenter(s, best.id);
     return;
   }
-  const budget = s.money * B.AUTO_BUY_RESERVE;
+  // Deja siempre un colchón de unos minutos de gastos para no quedarse sin caja.
+  const budget = Math.max(0, s.money - s.costPerSecond * B.AUTO_BUY_CUSHION_SECONDS) * B.AUTO_BUY_RESERVE;
   const unit = datacenterGpuUnitCost(s);
   const n = Math.min(free, Math.floor(budget / unit), 1000);
-  if (n >= 10 && supply - demand > (n * B.GPU_KW * B.PUE) / 1000) {
+  if (n < 10) return;
+  const need = (n * B.GPU_KW * B.PUE) / 1000;
+  if (supply - demand > need) {
     if (spend(s, datacenterGpuBatchCost(s, n))) s.gpus.datacenter += n;
+  } else if (s.gridMW < B.GRID_MAX_MW) {
+    // Primero la energía para las GPUs que se quieren comprar.
+    addGrid(s, B.GRID_STEP_MW);
+  } else if (!building) {
+    buildPlant(s, s.money > B.NUCLEAR_COST * 2 ? 'nuclear' : 'solar');
   }
 }
 

@@ -265,6 +265,25 @@ const PHASE3: Step[] = [
     ),
   },
   {
+    title: 'Más allá de 100',
+    art: 'datacenter',
+    alt: 'Un centro de datos lleno de racks, con un rayo de energía',
+    body: (
+      <ul className="m-0 pl-5 flex flex-col gap-1.5">
+        <li>
+          La capacidad ya no se para en 100. Con modelos más grandes que los de la Fase 2 aparecen <Key>habilidades emergentes</Key>: cada vez que duplicas el
+          cómputo de un entrenamiento, el modelo gana bastantes puntos.
+        </li>
+        <li>
+          La <Key>AGI</Key> está en {B.END_AGI_CAP}. Los rivales también montan centros de datos y escalan otra vez: no te duermas.
+        </li>
+        <li>
+          Entrenar es mucho más barato por FLOP, pero necesitas muchas GPUs. Sin un centro de datos propio, el precio de cada GPU nueva se dispara.
+        </li>
+      </ul>
+    ),
+  },
+  {
     title: 'Seguridad, regulación y agentes',
     art: 'safety',
     alt: 'Una investigadora de bata blanca junto a un escudo',

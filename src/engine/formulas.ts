@@ -1,5 +1,5 @@
 import { B } from './balance';
-import type { FtSize, GameState, Model } from './state';
+import type { FtSize, GameState, Model, Rival } from './state';
 
 export const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 
@@ -164,8 +164,18 @@ export function chinchillaLoss(N: number, D: number, E: number = B.CH_E): number
   return E + B.CH_A / N ** B.CH_ALPHA + B.CH_B / D ** B.CH_BETA;
 }
 
-export function capabilityFromLoss(L: number): number {
-  return clamp((100 * (B.L_REF - L)) / (B.L_REF - B.E_BASE), 0, 100);
+/**
+ * Capacidad (sin techo) de un modelo con loss L, si la loss irreducible es E.
+ * Lineal en la loss hasta la rodilla; por debajo, cada mitad de loss reducible suma CAP_TAIL_PER_HALVING.
+ * La arquitectura (E más baja) suma lo mismo en los dos tramos.
+ */
+export function capabilityFromLoss(L: number, E: number = B.CH_E): number {
+  const span = B.L_REF - B.E_BASE;
+  const lin = (r: number) => (100 * (span - r)) / span;
+  const R = Math.max(1e-9, L - E);
+  const fromScale = R >= B.CAP_KNEE_R ? lin(R) : lin(B.CAP_KNEE_R) + B.CAP_TAIL_PER_HALVING * Math.log2(B.CAP_KNEE_R / R);
+  const fromArch = (100 * (B.E_BASE - E)) / span;
+  return Math.max(0, fromScale + fromArch);
 }
 
 export function computeC(N: number, D: number): number {
@@ -226,6 +236,11 @@ export function syntheticRate(s: GameState): number {
   return lvl > 0 ? B.SYNTHETIC_RATE_BY_LEVEL[Math.min(lvl, B.SYNTHETIC_RATE_BY_LEVEL.length) - 1] : 0;
 }
 
+/** Acuerdo de licencia de datos de la fase actual (Fase 2+). */
+export function licenseDeal(s: GameState): { cost: number; tokens: number } {
+  return s.phase >= 3 ? B.LICENSE_DEAL_P3 : B.LICENSE_DEAL_P2;
+}
+
 export function lawsuitUnit(s: GameState): number {
   return s.phase >= 2 ? B.LAWSUIT_UNIT_P2 : 1e8;
 }
@@ -239,13 +254,14 @@ export function finetuneCapability(size: FtSize, tokens: number, epochs: number,
 }
 
 export function pretrainCapability(s: GameState, N: number, D: number): number {
-  const base = capabilityFromLoss(chinchillaLoss(N, D, currentE(s)));
+  const E = currentE(s);
+  const base = capabilityFromLoss(chinchillaLoss(N, D, E), E);
   const rl = upgradeLevel(s, 'reasoning');
   const reasoning = rl > 0 ? B.REASONING_CAP_BY_LEVEL[Math.min(rl, B.REASONING_CAP_BY_LEVEL.length) - 1] : 0;
   const q = dataQuality(s);
   // Datos peores restan un poco (máx. −5 con todo scrapeado).
   const qualityPenalty = (1 - q) * 25;
-  return clamp(base + reasoning + teamKnowhow(s) - qualityPenalty - collapsePenalty(s), 0, 100);
+  return Math.max(0, base + reasoning + teamKnowhow(s) - qualityPenalty - collapsePenalty(s));
 }
 
 /** Capacidad útil de un modelo, tal y como lo ve el mercado. */
@@ -253,7 +269,15 @@ export function modelCapability(s: GameState, m: Model): number {
   let c = m.baseCapability + (m.sft ? B.SFT_CAP_BONUS : 0);
   if (s.upgrades.quantization) c += B.OPT.quantization.cap;
   if (s.upgrades.distillation) c += B.OPT.distillation.cap;
-  return clamp(c, 0, 100);
+  return Math.max(0, c);
+}
+
+/** Capacidad útil que tendría un preentrenamiento de capacidad base `base` tras el SFT (con las optimizaciones de inferencia). */
+export function capabilityAfterSft(s: GameState, base: number): number {
+  let c = base + B.SFT_CAP_BONUS;
+  if (s.upgrades.quantization) c += B.OPT.quantization.cap;
+  if (s.upgrades.distillation) c += B.OPT.distillation.cap;
+  return Math.max(0, c);
 }
 
 /** Capacidad que tendrá el modelo cuando se le haga SFT (para decidir qué post-entrenar y lanzar). */
@@ -310,7 +334,8 @@ export function pSuccess(s: GameState, C: number, ablation: number): { p: number
 
 export function trainingCost(s: GameState, C: number, ablation: number): number {
   const cluster = B.OWN_CLUSTER_COST ** upgradeLevel(s, 'ownCluster');
-  return Math.round(B.TRAIN_FIXED_COST + C * (1 + ablation) * B.TRAIN_COST_PER_FLOP * cluster);
+  const scale = s.phase >= 3 ? B.TRAIN_COST_MULT_P3 : 1;
+  return Math.round(B.TRAIN_FIXED_COST + C * (1 + ablation) * B.TRAIN_COST_PER_FLOP * cluster * scale);
 }
 
 export function trainingDuration(s: GameState, C: number): number {
@@ -398,7 +423,8 @@ export function valuationOf(s: GameState): number {
   const cap = activeModel(s)?.released ? activeCapability(s) : 0;
   // El ARR de suscripción vale más: es recurrente y no depende del precio de mercado.
   const subsArr = (s.channels?.subs.revenue ?? 0) * B.ARR_SECONDS_PER_YEAR * B.VAL_SUB_PREMIUM;
-  return Math.max(0, (a + subsArr) * (B.VAL_ARR_BASE + s.hype / B.VAL_ARR_HYPE_DIV) + B.VAL_CAP_K * cap ** B.VAL_CAP_EXP);
+  const frontier = B.VAL_FRONTIER_K * Math.max(0, cap - 100) ** 2;
+  return Math.max(0, (a + subsArr) * (B.VAL_ARR_BASE + s.hype / B.VAL_ARR_HYPE_DIV) + B.VAL_CAP_K * cap ** B.VAL_CAP_EXP + frontier);
 }
 
 export function roundAmount(s: GameState): number {
@@ -418,8 +444,15 @@ export function roundPricePerPoint(s: GameState): number {
 
 // ── Rivales ──────────────────────────────────────────────
 
-export function rivalCapability(r: { capMax: number; r: number; t0: number; bornAt: number }, t: number): number {
-  return r.capMax / (1 + Math.exp(-r.r * (t - r.bornAt - r.t0)));
+/** Cuánto escala cada rival en su segunda oleada (Fase 3). */
+export function rivalSurgeMax(r: Pick<Rival, 'id' | 'founded'>): number {
+  return B.RIVAL_SURGE[r.id] ?? (r.founded ? B.RIVAL_FOUNDED_SURGE : 0);
+}
+
+export function rivalCapability(r: Pick<Rival, 'capMax' | 'r' | 't0' | 'bornAt' | 'surge'>, t: number): number {
+  const base = r.capMax / (1 + Math.exp(-r.r * (t - r.bornAt - r.t0)));
+  if (!r.surge) return base;
+  return base + r.surge.max / (1 + Math.exp(-B.RIVAL_SURGE_R * (t - r.surge.at - B.RIVAL_SURGE_T0)));
 }
 
 export function leaderboard(s: GameState): { name: string; cap: number; you: boolean }[] {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyInPlace } from './actions';
 import { B } from './balance';
 import { papersFor, triggerEnding } from './endings';
-import { poweredFraction, totalFlops } from './formulas';
+import { poweredFraction, rivalCapability, rivalSurgeMax, totalFlops, trainingCost } from './formulas';
 import { enterPhase } from './phase';
 import { initialState, type GameState, type Model } from './state';
 import { tickInPlace } from './tick';
@@ -84,11 +84,30 @@ describe('fase 3', () => {
   });
 });
 
+describe('más allá de 100', () => {
+  it('al entrar en la Fase 3 los rivales empiezan una segunda oleada', () => {
+    const s = phase3();
+    expect(s.rivals.length).toBeGreaterThan(0);
+    for (const r of s.rivals) expect(r.surge).toEqual({ max: rivalSurgeMax(r), at: s.t });
+    const closed = s.rivals.find((r) => r.id === 'closedai')!;
+    const now = rivalCapability(closed, s.t);
+    const later = rivalCapability(closed, s.t + 3600);
+    expect(later - now).toBeGreaterThan(B.RIVAL_SURGE.closedai * 0.9);
+    expect(later).toBeLessThan(B.END_AGI_CAP);
+  });
+
+  it('entrenar en la Fase 3 cuesta menos por FLOP', () => {
+    const s = phase3();
+    const p2 = { ...s, phase: 2 as const };
+    expect(trainingCost(s, 1e25, 0)).toBeLessThan(trainingCost(p2, 1e25, 0) * 0.1);
+  });
+});
+
 describe('finales', () => {
   it('AGI con seguridad ≥ 0,6; sin frenos por debajo', () => {
     const a = phase3();
     a.safety = 0.7;
-    a.models.push(model({ baseCapability: 96, released: true }));
+    a.models.push(model({ baseCapability: B.END_AGI_CAP, released: true }));
     a.activeModelId = 'm1';
     run(a, 1);
     expect(a.ending).toBe('agi');
@@ -96,7 +115,7 @@ describe('finales', () => {
 
     const b = phase3();
     b.safety = 0.3;
-    b.models.push(model({ baseCapability: 96, released: true }));
+    b.models.push(model({ baseCapability: B.END_AGI_CAP, released: true }));
     b.activeModelId = 'm1';
     run(b, 1);
     expect(b.ending).toBe('agiUnsafe');

@@ -202,7 +202,7 @@ function finishRun(s: GameState, run: TrainingRun): void {
     kind: run.kind,
     N: run.N,
     D: run.D,
-    baseCapability: clamp(run.targetCapability, 0, 100),
+    baseCapability: Math.max(0, run.targetCapability),
     sft: false,
     rlhf: null,
     evaluated: false,

@@ -42,9 +42,10 @@ export const HELP: Record<string, string> = {
   Usuarios: 'Usuarios de pago de tu producto.',
 
   // Investigación
-  Investigadores: 'Cada investigador normal genera 0,1 ideas/s, suma +2 % de probabilidad de éxito y cobra 2 €/s. El primero desbloquea las ablaciones.',
-  Sénior: 'Investigadoras sénior: 0,5 ideas/s y +4 % de probabilidad de éxito. Cobran 20 €/s.',
-  Ideas: 'Se gastan en mejoras (checkpoints, monitorización…) que suben la probabilidad de éxito o la eficiencia.',
+  Investigadores: 'Cada investigador normal genera 0,15 ideas/s, suma +3 % de probabilidad de éxito y +0,1 de capacidad a cada preentrenamiento. Cobra 2 €/s. El primero desbloquea las ablaciones.',
+  Sénior: 'Investigadoras sénior: 0,75 ideas/s, +6 % de probabilidad de éxito y +0,3 de capacidad por preentrenamiento. Cobran 20 €/s.',
+  Ideas: 'Se gastan en mejoras de investigación. Casi todas tienen varios niveles: pasa el ratón por cada una para ver qué hace.',
+  'Aporta el equipo': 'Lo que suman tus investigadores a cada entrenamiento: probabilidad de éxito (máx. +25 %) y, desde la Fase 2, capacidad extra en los preentrenamientos (know-how, máx. +3).',
 
   // Barra superior
   'bar:Ingresos': 'Lo que entra menos lo que sale cada segundo (media de los últimos segundos). Si es negativo, estás quemando caja.',

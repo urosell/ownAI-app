@@ -88,3 +88,24 @@ Finales del bot: AGI ×10, AGI sin frenos ×10. Con 40 semillas sale también al
 - **Despedir anotadores** (nuevo): con la reputación a 100 los prompts se quedan en 1,5/s y los anotadores de sobra se comían todos los ingresos.
 - **Campañas de marketing** (nuevo, no está en la spec): 5 niveles en la bandeja de prompts (`MARKETING_*`), cada uno +40 % de llegada de prompts. Cuestan 60 × 2ⁿ € (60, 120, 240, 480, 960). Con reputación 100 y todos los niveles llegan 4,5 prompts/s. La simulación no cambia (el bot apenas los compra antes del pitch).
 - **Precio del prompt** (nuevo, no está en la spec): control de 0,2 € a 3 € (1 € por defecto, como la spec). Tiene dos efectos. La llegada se multiplica por 1/precio, que es inmediato. Cada prompt respondido da reputación × (2 − precio), que es a largo plazo: a 1 € da lo mismo que antes, a 2 € no da nada y por encima resta. Con anotadores (0,2 €/s por 0,45 prompts/s ≈ 0,44 € por prompt), el beneficio por segundo es máximo hacia 1,4–1,5 €; respondiendo a mano conviene más barato. El bot no lo toca, así que la simulación no cambia.
+
+## Mejoras de investigación con niveles y más peso para los investigadores
+
+Antes, checkpoints, monitorización, red rápida y cluster propio daban el mismo +5 % de P(éxito), y red rápida y cluster propio no hacían nada más. Ahora cada mejora tiene un efecto propio y la mayoría tiene varios niveles (`UPGRADES[id].levels`, con coste y fase por nivel). `s.upgrades` guarda el nivel; el guardado pasa a la versión 2 y convierte `true` en nivel 1.
+
+| Mejora | Niveles | Efecto por nivel |
+|---|---|---|
+| Checkpoints | 3 (F1, F2, F3) | Reanudar cuesta el 30–60 %, 15–35 % o 5–15 % de lo gastado. Ya no da P. |
+| Monitorización | 3 (F1, F2, F3) | +6 % de P por nivel (`MONITORING_P`). Sigue evitando el fallo del `rm -rf`. |
+| Red rápida | 3 (F2, F2, F3) | Entrenamientos ×1,15 más rápidos por nivel (`FAST_NETWORK_SPEED`). |
+| Cluster propio | 3 (F3) | Entrenar, el SFT y las evaluaciones cuestan ×0,85 por nivel (`OWN_CLUSTER_COST`). |
+| Caché de contexto | 3 (F2, F2, F3) | Inferencia ×1,3 por nivel. |
+| Datos sintéticos | 2 (F2, F3) | 2e8 y luego 5e8 tokens/s. |
+| Razonamiento | 3 (F3) | +3, +4, +5 de capacidad en preentrenamientos. |
+| Cuantización, destilación | 1 | Sin cambios. |
+
+Investigadores: 0,15 ideas/s (sénior 0,75), +3 % de P (sénior +6 %, tope 25 %) y **know-how**: +0,1 de capacidad por investigador y +0,3 por sénior en cada preentrenamiento (tope +3, `KNOWHOW_*`).
+
+Para compensar: la base de P de la Fase 1 sube de 0,25 a 0,28 (sustituye al +5 % que daban los checkpoints) y la primera arquitectura cuesta 12.000 ideas en vez de 4.000 (las ideas extra eran lo que más acortaba la Fase 2). La simulación es muy sensible a la capacidad: con know-how de hasta +6 y razonamiento de hasta +10 la Fase 2 bajaba a 11 min y la Fase 3 a 16.
+
+Simulación tras el cambio (20 semillas): Fase 1 19,6 · Fase 2 32,7 · Fase 3 41,5 · total 100,8 min. Finales: AGI ×16, AGI sin frenos ×3, adquisición ×1.

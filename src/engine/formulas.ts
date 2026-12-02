@@ -65,6 +65,51 @@ export function archCost(level: number): number {
   return B.ARCH_BASE_COST * B.ARCH_GROWTH ** level;
 }
 
+// ── Mejoras de investigación (con niveles) ──────────────
+
+export function upgradeLevel(s: GameState, id: string): number {
+  return s.upgrades[id] ?? 0;
+}
+
+export function upgradeMaxLevel(id: string): number {
+  return B.UPGRADES[id]?.levels.length ?? 0;
+}
+
+/** Siguiente nivel de una mejora (aunque su fase aún no haya llegado), o null si ya está al máximo. */
+export function nextUpgrade(s: GameState, id: string): { level: number; cost: number; phase: number } | null {
+  const u = B.UPGRADES[id];
+  const lvl = upgradeLevel(s, id);
+  if (!u || lvl >= u.levels.length) return null;
+  return { level: lvl + 1, ...u.levels[lvl] };
+}
+
+/** El siguiente nivel está desbloqueado por fase (puede que aún no llegue a ideas). */
+export function upgradeAvailable(s: GameState, id: string): boolean {
+  const n = nextUpgrade(s, id);
+  return !!n && Math.max(1, s.phase) >= n.phase;
+}
+
+export function canBuyUpgrade(s: GameState, id: string): boolean {
+  const n = nextUpgrade(s, id);
+  return !!n && upgradeAvailable(s, id) && s.ideas >= n.cost;
+}
+
+/** Rango del coste de reanudar (fracción de lo gastado) según el nivel de checkpoints. */
+export function resumeCostRange(s: GameState): [number, number] {
+  const lvl = upgradeLevel(s, 'checkpoints');
+  return B.RESUME_COST_BY_LEVEL[clamp(lvl, 1, B.RESUME_COST_BY_LEVEL.length) - 1];
+}
+
+/** Capacidad extra que el equipo de investigación aporta a cada preentrenamiento. */
+export function teamKnowhow(s: GameState): number {
+  return Math.min(B.KNOWHOW_MAX, s.researchers * B.KNOWHOW_RESEARCHER + s.seniorResearchers * B.KNOWHOW_SENIOR);
+}
+
+/** Bonus de P(éxito) del equipo de investigación. */
+export function teamPBonus(s: GameState): number {
+  return Math.min(B.P_TEAM_MAX, s.researchers * B.P_RESEARCHER + s.seniorResearchers * B.P_SENIOR);
+}
+
 // ── Computación ──────────────────────────────────────────
 
 export function ownedGpus(s: GameState): number {
@@ -96,7 +141,8 @@ export function totalFlops(s: GameState): number {
 
 /** FLOPs de entrenamiento por segundo real (1 s = 1 h de juego). */
 export function trainingFlopsPerSecond(s: GameState): number {
-  return totalFlops(s) * B.SECONDS_PER_HOUR * B.GAME_HOURS_PER_SECOND * s.gpuAlloc;
+  const net = B.FAST_NETWORK_SPEED ** upgradeLevel(s, 'fastNetwork');
+  return totalFlops(s) * B.SECONDS_PER_HOUR * B.GAME_HOURS_PER_SECOND * s.gpuAlloc * net;
 }
 
 /** GPUs de inferencia, en equivalentes de GPU de datacenter. */
@@ -174,6 +220,12 @@ export function scrapeRate(s: GameState): number {
   return s.phase >= 2 ? B.SCRAPE_RATE_P2 : B.SCRAPE_RATE;
 }
 
+/** Tokens/s de datos sintéticos según el nivel de la mejora. */
+export function syntheticRate(s: GameState): number {
+  const lvl = upgradeLevel(s, 'synthetic');
+  return lvl > 0 ? B.SYNTHETIC_RATE_BY_LEVEL[Math.min(lvl, B.SYNTHETIC_RATE_BY_LEVEL.length) - 1] : 0;
+}
+
 export function lawsuitUnit(s: GameState): number {
   return s.phase >= 2 ? B.LAWSUIT_UNIT_P2 : 1e8;
 }
@@ -188,11 +240,12 @@ export function finetuneCapability(size: FtSize, tokens: number, epochs: number,
 
 export function pretrainCapability(s: GameState, N: number, D: number): number {
   const base = capabilityFromLoss(chinchillaLoss(N, D, currentE(s)));
-  const reasoning = s.upgrades.reasoning ? B.REASONING_CAP_BONUS : 0;
+  const rl = upgradeLevel(s, 'reasoning');
+  const reasoning = rl > 0 ? B.REASONING_CAP_BY_LEVEL[Math.min(rl, B.REASONING_CAP_BY_LEVEL.length) - 1] : 0;
   const q = dataQuality(s);
   // Datos peores restan un poco (máx. −5 con todo scrapeado).
   const qualityPenalty = (1 - q) * 25;
-  return clamp(base + reasoning - qualityPenalty - collapsePenalty(s), 0, 100);
+  return clamp(base + reasoning + teamKnowhow(s) - qualityPenalty - collapsePenalty(s), 0, 100);
 }
 
 /** Capacidad útil de un modelo, tal y como lo ve el mercado. */
@@ -232,33 +285,15 @@ export interface PTerm {
   value: number;
 }
 
-export function infraBonus(s: GameState): number {
-  const u = s.upgrades;
-  const n = [u.checkpoints, u.monitoring, u.fastNetwork, u.ownCluster].filter(Boolean).length;
-  return Math.min(B.P_INFRA_MAX, n * B.INFRA_BONUS);
-}
-
 export function pSuccess(s: GameState, C: number, ablation: number): { p: number; terms: PTerm[] } {
   const terms: PTerm[] = [];
   const phase = Math.max(1, s.phase);
   terms.push({ label: `Base fase ${Math.min(phase, 3)}`, value: B.P_PHASE[phase] });
-  const u = s.upgrades;
-  const infra: [boolean, string][] = [
-    [!!u.checkpoints, 'Checkpoints'],
-    [!!u.monitoring, 'Monitorización'],
-    [!!u.fastNetwork, 'Red rápida'],
-    [!!u.ownCluster, 'Cluster propio'],
-  ];
-  let infraLeft = B.P_INFRA_MAX;
-  for (const [on, label] of infra) {
-    if (on && infraLeft > 0) {
-      terms.push({ label, value: B.INFRA_BONUS });
-      infraLeft -= B.INFRA_BONUS;
-    }
-  }
+  const mon = upgradeLevel(s, 'monitoring');
+  if (mon > 0) terms.push({ label: mon > 1 ? `Monitorización nv. ${mon}` : 'Monitorización', value: mon * B.MONITORING_P });
   const ai = B.ABLATION_OPTIONS.indexOf(ablation as 0 | 0.05 | 0.1);
   if (ai > 0) terms.push({ label: `Ablaciones ${Math.round(ablation * 100)} %`, value: B.ABLATION_BONUS[ai] });
-  const team = Math.min(B.P_TEAM_MAX, s.researchers * B.P_RESEARCHER + s.seniorResearchers * B.P_SENIOR);
+  const team = teamPBonus(s);
   if (team > 0) {
     const n = s.researchers + s.seniorResearchers;
     terms.push({ label: `${n} investigador${n === 1 ? '' : 'es'}`, value: team });
@@ -273,8 +308,9 @@ export function pSuccess(s: GameState, C: number, ablation: number): { p: number
   return { p: clamp(raw, B.P_MIN, B.P_MAX), terms };
 }
 
-export function trainingCost(C: number, ablation: number): number {
-  return Math.round(B.TRAIN_FIXED_COST + C * (1 + ablation) * B.TRAIN_COST_PER_FLOP);
+export function trainingCost(s: GameState, C: number, ablation: number): number {
+  const cluster = B.OWN_CLUSTER_COST ** upgradeLevel(s, 'ownCluster');
+  return Math.round(B.TRAIN_FIXED_COST + C * (1 + ablation) * B.TRAIN_COST_PER_FLOP * cluster);
 }
 
 export function trainingDuration(s: GameState, C: number): number {
@@ -306,7 +342,7 @@ export function inferenceEfficiency(s: GameState): number {
   let e = 1;
   if (s.upgrades.quantization) e *= B.OPT.quantization.eff;
   if (s.upgrades.distillation) e *= B.OPT.distillation.eff;
-  if (s.upgrades.contextCache) e *= B.OPT.contextCache.eff;
+  e *= B.OPT.contextCache.eff ** upgradeLevel(s, 'contextCache');
   return e;
 }
 

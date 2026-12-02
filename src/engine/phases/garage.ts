@@ -1,7 +1,7 @@
 // Sistemas que arrancan en la Fase 1 y siguen después: datos, investigación, wrapper y benchmark.
 import { B } from '../balance';
 import { earn } from '../economy';
-import { clamp, ideasPerSecond, lawsuitUnit, scrapeRate, wrapperUsersTarget } from '../formulas';
+import { clamp, ideasPerSecond, syntheticRate, lawsuitUnit, scrapeRate, wrapperUsersTarget } from '../formulas';
 import { addLog } from '../log';
 import { chance, pick } from '../rng';
 import type { GameState } from '../state';
@@ -15,7 +15,7 @@ export function tickData(s: GameState, dt: number): void {
     s.data.scraped += got;
     s.lawsuitRisk = Math.min(B.LAWSUIT_RISK_MAX, s.lawsuitRisk + (B.LAWSUIT_RISK_PER_1E8 * got) / lawsuitUnit(s));
   }
-  if (s.syntheticOn && s.upgrades.synthetic) s.data.synthetic += B.SYNTHETIC_RATE * dt;
+  if (s.syntheticOn && s.upgrades.synthetic) s.data.synthetic += syntheticRate(s) * dt;
 }
 
 export function tickResearch(s: GameState, dt: number): void {

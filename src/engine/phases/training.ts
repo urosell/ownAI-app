@@ -12,6 +12,7 @@ import {
   modelCapability,
   pretrainCapability,
   pSuccess,
+  resumeCostRange,
   totalTokens,
   trainingCost,
   trainingFlopsPerSecond,
@@ -58,7 +59,7 @@ export function planFinetune(s: GameState, f: FinetuneParams): RunPlan {
   const epochs = clamp(Math.round(f.epochs), 1, 5);
   const ablation = effectiveAblation(s, f.ablation);
   const C = computeC(m.N, tokens * epochs);
-  const cost = trainingCost(C, ablation);
+  const cost = trainingCost(s, C, ablation);
   const capability = finetuneCapability(f.size, tokens, epochs, dataQuality(s));
   let reason: string | undefined;
   const gpus = s.gpus.consumer + s.gpus.datacenter + s.gpus.rented;
@@ -73,7 +74,7 @@ export function planFinetune(s: GameState, f: FinetuneParams): RunPlan {
 export function planPretrain(s: GameState, f: PretrainParams): RunPlan {
   const ablation = effectiveAblation(s, f.ablation);
   const C = computeC(f.N, f.D);
-  const cost = trainingCost(C, ablation);
+  const cost = trainingCost(s, C, ablation);
   const capability = pretrainCapability(s, f.N, f.D);
   let reason: string | undefined;
   if (s.currentRun) reason = 'Ya hay un entrenamiento en marcha.';
@@ -182,7 +183,7 @@ export function tickTraining(s: GameState, dt: number): void {
     const last = run.lossPoints[run.lossPoints.length - 1] ?? run.lossStart;
     run.lossPoints.push(last * randRange(s, B.LOSS_SPIKE_MIN, B.LOSS_SPIKE_MAX));
     run.status = 'failed';
-    run.resumeCost = Math.round(run.spent * randRange(s, B.RESUME_COST_MIN, B.RESUME_COST_MAX));
+    run.resumeCost = Math.round(run.spent * randRange(s, ...resumeCostRange(s)));
     s.failedStreak += 1;
     s.stats.failures += 1;
     addLog(s, 'fail', `Entrenamiento #${s.runsStarted} fallido: ${failureText(run.failureId)}`);

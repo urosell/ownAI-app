@@ -261,7 +261,7 @@ export interface GameState {
   automation: { autoTrain: boolean; autoBuy: boolean; autoResearch: boolean };
   rivals: Rival[];
   // meta
-  upgrades: Record<string, boolean>;
+  upgrades: Record<string, number>; // nivel de cada mejora (0 = sin investigar)
   archLevel: number;
   board: BoardState;
   timed: Timed;
@@ -285,7 +285,7 @@ export interface GameState {
   prestige: { papers: number; runs: number; endingsSeen: EndingId[]; unlockedModifiers: ModifierId[] };
 }
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export function initialState(
   seed = Date.now() >>> 0,

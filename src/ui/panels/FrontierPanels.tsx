@@ -163,8 +163,8 @@ export function EvalButton({ s, d, id }: { s: GameState; d: Dispatch; id: string
   const m = s.models.find((x) => x.id === id);
   if (!m || m.evaluated || s.phase < 3 || m.kind !== 'pretrain') return null;
   return (
-    <Btn small onClick={() => d({ type: 'evaluateModel', id })} disabled={!!s.postRun || s.money < evalCost(m)} tip={TIPS.eval}>
-      Evaluar antes de lanzar · {money(evalCost(m))} · 60 s
+    <Btn small onClick={() => d({ type: 'evaluateModel', id })} disabled={!!s.postRun || s.money < evalCost(s, m)} tip={TIPS.eval}>
+      Evaluar antes de lanzar · {money(evalCost(s, m))} · 60 s
     </Btn>
   );
 }

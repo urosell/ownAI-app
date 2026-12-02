@@ -13,6 +13,9 @@ import {
   ownedGpus,
   rentLimit,
   researcherCost,
+  nextUpgrade,
+  canBuyUpgrade,
+  upgradeMaxLevel,
   trainingFlopsPerSecond,
 } from './formulas';
 import { addLog } from './log';
@@ -239,11 +242,12 @@ registerActions({
     }
   },
   buyUpgrade: (s, a) => {
-    const u = B.UPGRADES[a.id];
-    if (!u || s.upgrades[a.id] || s.phase < u.phase || s.ideas < u.cost) return;
-    s.ideas -= u.cost;
-    s.upgrades[a.id] = true;
-    addLog(s, 'success', `Mejora investigada: ${UPGRADE_LABEL[a.id] ?? a.id}.`);
+    const n = nextUpgrade(s, a.id);
+    if (!n || !canBuyUpgrade(s, a.id)) return;
+    s.ideas -= n.cost;
+    s.upgrades[a.id] = n.level;
+    const lvl = upgradeMaxLevel(a.id) > 1 ? ` (nivel ${n.level})` : '';
+    addLog(s, 'success', `Mejora investigada: ${UPGRADE_LABEL[a.id] ?? a.id}${lvl}.`);
   },
   buyArchitecture: (s) => {
     if (s.phase < 2 || s.archLevel >= B.ARCH_LEVELS) return;

@@ -81,7 +81,7 @@ function TipBubble({ text, below = false }: { text: string; below?: boolean }) {
       ref={ref}
       style={shift ? { transform: `translateX(${shift}px)` } : undefined}
       role="tooltip"
-      className={`absolute z-30 left-0 ${below ? 'top-full mt-1.5' : 'bottom-full mb-1.5'} w-72 max-w-[80vw] bg-void border border-line-2 px-2.5 py-1.5 text-xs text-ink font-mono font-normal normal-case pointer-events-none shadow-[3px_3px_0_#000] text-left leading-snug`}
+      className={`absolute z-30 left-0 ${below ? 'top-full mt-1.5' : 'bottom-full mb-1.5'} w-72 max-w-[80vw] bg-void border border-line-2 px-2.5 py-1.5 text-xs text-ink font-mono font-normal normal-case whitespace-pre-line pointer-events-none shadow-[3px_3px_0_#000] text-left leading-snug`}
     >
       {text}
     </span>
@@ -268,4 +268,27 @@ export function Big({ children }: { children: ReactNode }) {
 
 export function Small({ children, tone }: { children: ReactNode; tone?: Tone }) {
   return <div className={`text-xs ${tone ? toneClass(tone) : 'text-muted'}`}>{children}</div>;
+}
+
+/** Etiqueta pequeña de mejora: botón si se puede comprar, texto en verde si ya está hecha. */
+export function Chip({ children, tip, onClick, disabled, done }: { children: ReactNode; tip?: string; onClick?: () => void; disabled?: boolean; done?: boolean }) {
+  const { show, handlers } = useTip();
+  return (
+    <span className="relative inline-flex" {...(done ? handlers : {})} tabIndex={done ? 0 : undefined}>
+      {done ? (
+        <span className="border border-teal text-teal px-2 py-0.5 font-mono text-xs cursor-help">{children}</span>
+      ) : (
+        <button
+          type="button"
+          className="border border-line-2 text-ink px-2 py-0.5 min-h-8 bg-transparent cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:border-amber font-mono text-xs"
+          disabled={disabled}
+          onClick={onClick}
+          {...handlers}
+        >
+          {children}
+        </button>
+      )}
+      {tip && show && <TipBubble text={tip} />}
+    </span>
+  );
 }

@@ -25,6 +25,7 @@ import {
   serviceCapacity,
   totalTokens,
   trainingFlopsPerSecond,
+  canBuyUpgrade,
   wrapperUserCapacity,
   wrapperUsersTarget,
 } from '../engine/formulas';
@@ -50,8 +51,7 @@ function handleModal(s: GameState) {
 function buyUpgrades(s: GameState) {
   const order = ['checkpoints', 'monitoring', 'fastNetwork', 'quantization', 'contextCache', 'distillation', 'ownCluster', 'reasoning'];
   for (const id of order) {
-    const u = B.UPGRADES[id];
-    if (!s.upgrades[id] && s.phase >= u.phase && s.ideas >= u.cost) {
+    if (canBuyUpgrade(s, id)) {
       act(s, { type: 'buyUpgrade', id });
       return;
     }
@@ -127,7 +127,7 @@ function phase2plus(s: GameState) {
 
   // Post-entrenamiento y lanzamiento
   const best = [...s.models].sort((a, b) => potentialCapability(s, b) - potentialCapability(s, a))[0];
-  if (best && best.kind === 'pretrain' && !best.sft && !s.postRun && s.money >= sftCost(best)) {
+  if (best && best.kind === 'pretrain' && !best.sft && !s.postRun && s.money >= sftCost(s, best)) {
     act(s, { type: 'startSft', id: best.id });
   } else if (best && !best.released && best.id !== s.activeModelId && modelCapability(s, best) > activeCapability(s) && !launchBlockedReason(s, best)) {
     if (s.phase >= 3 && !best.evaluated && s.compliance < 50 && !s.postRun) act(s, { type: 'evaluateModel', id: best.id });

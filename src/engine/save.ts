@@ -11,7 +11,15 @@ interface Envelope {
 type Migration = (state: Record<string, unknown>) => Record<string, unknown>;
 
 /** Migraciones: MIGRATIONS[n] convierte un guardado de la versión n a la n+1. */
-const MIGRATIONS: Record<number, Migration> = {};
+const MIGRATIONS: Record<number, Migration> = {
+  // v1 → v2: las mejoras pasan de sí/no a niveles.
+  1: (st) => {
+    const up = (st.upgrades ?? {}) as Record<string, unknown>;
+    const levels: Record<string, number> = {};
+    for (const [k, v] of Object.entries(up)) levels[k] = v === true ? 1 : Number(v) || 0;
+    return { ...st, upgrades: levels };
+  },
+};
 
 /** Rellena campos que falten con los del estado inicial (guardados de builds anteriores). */
 function fillDefaults(raw: Record<string, unknown>): GameState {

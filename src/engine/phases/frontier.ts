@@ -19,6 +19,8 @@ import {
   powerDemandMW,
   powerSupplyMW,
   trainingCost,
+  nextUpgrade,
+  canBuyUpgrade,
   trainingFlopsPerSecond,
 } from '../formulas';
 import { addLog } from '../log';
@@ -111,14 +113,14 @@ export function researchChips(s: GameState): void {
   addLog(s, 'info', 'Empiezas a diseñar tus propios chips. El nombre en clave es "NotAGPU".');
 }
 
-export function evalCost(m: Model): number {
-  return trainingCost(computeC(m.N, m.D) * B.EVAL_C_FRACTION, 0);
+export function evalCost(s: GameState, m: Model): number {
+  return trainingCost(s, computeC(m.N, m.D) * B.EVAL_C_FRACTION, 0);
 }
 
 export function evaluateModel(s: GameState, id: string): void {
   const m = s.models.find((x) => x.id === id);
   if (!m || m.evaluated || s.postRun || s.phase < 3) return;
-  if (!spend(s, evalCost(m))) return;
+  if (!spend(s, evalCost(s, m))) return;
   s.postRun = { kind: 'eval', modelId: id, remaining: B.EVAL_SECONDS, total: B.EVAL_SECONDS };
   addLog(s, 'info', `Evaluación de ${m.name}: un equipo intenta que diga cosas terribles durante 60 s.`);
 }
@@ -206,7 +208,7 @@ function autoTrain(s: GameState): void {
     const { N, D } = optimalND(flops * secs);
     if (D > maxPretrainTokens(s) || N > 10 ** B.PRETRAIN_LOG_N_MAX_P3) return;
     const plan = planPretrain(s, { N, D, ablation: 0.1 });
-    if (!plan.ok || trainingCost(plan.C, 0.1) > s.money * 0.5) return;
+    if (!plan.ok || trainingCost(s, plan.C, 0.1) > s.money * 0.5) return;
     if (plan.capability + B.SFT_CAP_BONUS > activeCapability(s) + 1) {
       startPretrain(s, { N, D, ablation: 0.1 });
       return;
@@ -239,11 +241,11 @@ function autoBuy(s: GameState): void {
 }
 
 function autoResearch(s: GameState): void {
-  for (const id of ['checkpoints', 'monitoring', 'fastNetwork', 'ownCluster', 'reasoning', 'quantization', 'contextCache', 'distillation']) {
-    const u = B.UPGRADES[id];
-    if (!s.upgrades[id] && s.phase >= u.phase && s.ideas >= u.cost) {
-      s.ideas -= u.cost;
-      s.upgrades[id] = true;
+  for (const id of ['checkpoints', 'monitoring', 'fastNetwork', 'ownCluster', 'reasoning', 'quantization', 'contextCache', 'distillation', 'synthetic']) {
+    const n = nextUpgrade(s, id);
+    if (n && canBuyUpgrade(s, id)) {
+      s.ideas -= n.cost;
+      s.upgrades[id] = n.level;
       return;
     }
   }

@@ -25,6 +25,7 @@ import {
   totalFlops,
   trainingDuration,
   trainingFlopsPerSecond,
+  resumeCostRange,
 } from '../../engine/formulas';
 import { planPretrain } from '../../engine/phases/training';
 import { buybackCost, canBuyback, canRaise, contractCancelFee, launchBlockedReason, nextPromiseText, poachProbability, sftCost, sftDuration } from '../../engine/phases/scaleup';
@@ -36,6 +37,7 @@ import { AllocControl } from './GaragePanels';
 import { PBreakdown, RunView } from './TrainingPanel';
 import { HELP, HELP_HEADINGS } from '../../content/help';
 import type { Dispatch } from '../types';
+import { UpgradeChips } from '../UpgradeChips';
 
 export function PretrainPanel({ s, d }: { s: GameState; d: Dispatch }) {
   const [logN, setLogN] = useState(9.8);
@@ -50,7 +52,7 @@ export function PretrainPanel({ s, d }: { s: GameState; d: Dispatch }) {
   const eff = scalingEfficiency(N, D, currentE(s));
   const dur = trainingDuration(s, plan.C * (1 + ablation));
   const hasTeam = s.researchers + s.seniorResearchers > 0;
-  const maxLoss = s.upgrades.checkpoints ? plan.cost * B.RESUME_COST_MAX : plan.cost;
+  const maxLoss = s.upgrades.checkpoints ? plan.cost * resumeCostRange(s)[1] : plan.cost;
   const n = s.models.filter((m) => m.kind === 'pretrain').length + 1;
   return (
     <Panel title="Preentrenamiento" aside={run ? `Modelo ${run.modelName}` : `Modelo OwnAI-${n} · desde cero`} grow={2} basis={520} id="training">
@@ -134,8 +136,8 @@ export function ModelsPanel({ s, d, evalButton }: { s: GameState; d: Dispatch; e
               {m.evaluated ? ' · evaluado ✓' : ''}
             </Small>
             {m.kind === 'pretrain' && !m.sft && (
-              <Btn small onClick={() => d({ type: 'startSft', id: m.id })} disabled={!!s.postRun || s.money < sftCost(m) || flops <= 0} tip={TIPS.sft}>
-                SFT · {money(sftCost(m))} · {Number.isFinite(sftDuration(m, flops)) ? `${Math.ceil(sftDuration(m, flops))} s` : '—'}
+              <Btn small onClick={() => d({ type: 'startSft', id: m.id })} disabled={!!s.postRun || s.money < sftCost(s, m) || flops <= 0} tip={TIPS.sft}>
+                SFT · {money(sftCost(s, m))} · {Number.isFinite(sftDuration(m, flops)) ? `${Math.ceil(sftDuration(m, flops))} s` : '—'}
               </Btn>
             )}
             {m.kind === 'pretrain' && m.rlhf !== null && (
@@ -319,25 +321,7 @@ export function ApiPanel({ s, d }: { s: GameState; d: Dispatch }) {
       <Row label="Margen" tip={HELP["Margen"]} value={`${margin >= 0 ? '+' : ''}${fmt(margin)} €/s`} tone={margin >= 0 ? 'good' : 'bad'} />
       <Row label="Modelo servido" tip={HELP["Modelo servido"]} value={m ? `${m.name} · cap. ${fmt(activeCapability(s), { decimals: 0 })}` : '—'} />
       <div className="text-xs"><Tip text={HELP_HEADINGS.optimizations} className="text-muted">Optimizaciones (eficiencia ×{fmt(inferenceEfficiency(s))})</Tip></div>
-      <div className="flex flex-wrap gap-1.5 text-xs">
-        {(['quantization', 'distillation', 'contextCache'] as const).map((id) => {
-          const label = { quantization: 'Cuantización ×1,8', distillation: 'Destilación ×2', contextCache: 'Caché ×1,3' }[id];
-          return s.upgrades[id] ? (
-            <span key={id} className="border border-teal text-teal px-2 py-0.5">
-              {label}
-            </span>
-          ) : (
-            <button
-              key={id}
-              className="border border-line-2 text-muted px-2 py-0.5 min-h-8 bg-transparent font-mono text-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:border-amber enabled:hover:text-ink"
-              disabled={s.ideas < B.UPGRADES[id].cost}
-              onClick={() => d({ type: 'buyUpgrade', id })}
-            >
-              {label} · {B.UPGRADES[id].cost} ideas
-            </button>
-          );
-        })}
-      </div>
+      <UpgradeChips s={s} d={d} ids={['quantization', 'distillation', 'contextCache']} />
     </Panel>
   );
 }

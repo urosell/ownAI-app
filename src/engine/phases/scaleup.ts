@@ -110,8 +110,8 @@ export const LAUNCH_HOOKS: ((s: GameState, m: Model) => void)[] = [];
 
 // ── Post-entrenamiento ───────────────────────────────────
 
-export function sftCost(m: Model): number {
-  return trainingCost(computeC(m.N, m.D) * B.SFT_C_FRACTION, 0);
+export function sftCost(s: GameState, m: Model): number {
+  return trainingCost(s, computeC(m.N, m.D) * B.SFT_C_FRACTION, 0);
 }
 
 export function sftDuration(m: Model, flopsPerSecond: number): number {
@@ -121,7 +121,7 @@ export function sftDuration(m: Model, flopsPerSecond: number): number {
 export function startSft(s: GameState, id: string, flopsPerSecond: number): void {
   const m = s.models.find((x) => x.id === id);
   if (!m || m.sft || s.postRun || m.kind !== 'pretrain') return;
-  if (!spend(s, sftCost(m))) return;
+  if (!spend(s, sftCost(s, m))) return;
   const total = sftDuration(m, flopsPerSecond);
   if (!Number.isFinite(total)) return;
   s.postRun = { kind: 'sft', modelId: id, remaining: total, total };

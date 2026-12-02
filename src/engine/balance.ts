@@ -90,13 +90,12 @@ export const B = {
   TRAIN_MIN_SECONDS: 10,
   TRAIN_FIXED_COST: 50, // € de preparación por entrenamiento
   TRAIN_COST_PER_FLOP: 2e-17, // energía + operaciones
-  P_PHASE: { 1: 0.25, 2: 0.45, 3: 0.6, 4: 0.6 } as Record<number, number>,
-  P_INFRA_MAX: 0.2,
+  P_PHASE: { 1: 0.28, 2: 0.45, 3: 0.6, 4: 0.6 } as Record<number, number>,
   ABLATION_OPTIONS: [0, 0.05, 0.1] as const,
   ABLATION_BONUS: [0, 0.08, 0.12] as const,
-  P_RESEARCHER: 0.02,
-  P_SENIOR: 0.04,
-  P_TEAM_MAX: 0.2,
+  P_RESEARCHER: 0.03,
+  P_SENIOR: 0.06,
+  P_TEAM_MAX: 0.25,
   P_PER_FAILURE: 0.02,
   P_FAILURES_MAX: 0.1,
   P_PER_PAPER: 0.01,
@@ -107,8 +106,6 @@ export const B = {
   P_MAX: 0.97,
   FAIL_AT_MIN: 0.2,
   FAIL_AT_MAX: 0.9,
-  RESUME_COST_MIN: 0.3,
-  RESUME_COST_MAX: 0.6,
   LOSS_NOISE: 0.02,
   LOSS_SPIKE_MIN: 1.5,
   LOSS_SPIKE_MAX: 3,
@@ -136,7 +133,6 @@ export const B = {
   LAWSUIT_RISK_MAX: 40,
   LICENSED_COST: 500,
   LICENSED_TOKENS: 5e7,
-  SYNTHETIC_RATE: 2e8, // tokens/s con la mejora
   SYNTHETIC_COLLAPSE_THRESHOLD: 0.4,
   SYNTHETIC_COLLAPSE_K: 0.3, // capacidad −(exceso% × 0,3)
   LAWSUIT_FINE: 0.1, // pagar la multa: 10 % del dinero, el riesgo se reduce a la mitad
@@ -160,11 +156,15 @@ export const B = {
   RESEARCHER_COST: 5000,
   RESEARCHER_GROWTH: 1.25,
   RESEARCHER_SALARY: 2,
-  RESEARCHER_IDEAS: 0.1,
+  RESEARCHER_IDEAS: 0.15,
   SENIOR_COST: 50000,
   SENIOR_GROWTH: 1.3,
   SENIOR_SALARY: 20,
-  SENIOR_IDEAS: 0.5,
+  SENIOR_IDEAS: 0.75,
+  // Know-how: el equipo mejora los modelos que preentrena (capacidad extra, con tope).
+  KNOWHOW_RESEARCHER: 0.1,
+  KNOWHOW_SENIOR: 0.3,
+  KNOWHOW_MAX: 3,
   POACH_P_BASE: 0.1,
   POACH_MIN: 0.2,
   POACH_MAX: 0.5,
@@ -223,7 +223,6 @@ export const B = {
   RLHF_HIGH: 85,
   RLHF_DEMAND_PENALTY: 0.02,
   RLHF_DEFAULT: 65,
-  REASONING_CAP_BONUS: 4,
 
   // ── Hype, expectativas, valoración ──────────────────────
   HYPE_DECAY: 0.003, // por segundo
@@ -375,22 +374,33 @@ export const B = {
   AUTO_RESEARCH_MULT: 2,
 
   // ── Investigación (ideas) ───────────────────────────────
+  // Cada mejora tiene uno o varios niveles; cada nivel tiene su coste y la fase en la que se desbloquea.
   UPGRADES: {
-    checkpoints: { cost: 20, phase: 1 },
-    monitoring: { cost: 40, phase: 1 },
-    fastNetwork: { cost: 150, phase: 2 },
-    quantization: { cost: 100, phase: 2 },
-    distillation: { cost: 250, phase: 2 },
-    contextCache: { cost: 200, phase: 2 },
-    synthetic: { cost: 300, phase: 2 },
-    reasoning: { cost: 2000, phase: 3 },
-    ownCluster: { cost: 1000, phase: 3 },
-  } as Record<string, { cost: number; phase: number }>,
-  ARCH_BASE_COST: 4000,
+    checkpoints: { levels: [{ cost: 20, phase: 1 }, { cost: 400, phase: 2 }, { cost: 3000, phase: 3 }] },
+    monitoring: { levels: [{ cost: 40, phase: 1 }, { cost: 250, phase: 2 }, { cost: 2000, phase: 3 }] },
+    fastNetwork: { levels: [{ cost: 150, phase: 2 }, { cost: 800, phase: 2 }, { cost: 4000, phase: 3 }] },
+    quantization: { levels: [{ cost: 100, phase: 2 }] },
+    distillation: { levels: [{ cost: 250, phase: 2 }] },
+    contextCache: { levels: [{ cost: 200, phase: 2 }, { cost: 800, phase: 2 }, { cost: 3000, phase: 3 }] },
+    synthetic: { levels: [{ cost: 300, phase: 2 }, { cost: 2000, phase: 3 }] },
+    reasoning: { levels: [{ cost: 2000, phase: 3 }, { cost: 5000, phase: 3 }, { cost: 12000, phase: 3 }] },
+    ownCluster: { levels: [{ cost: 1000, phase: 3 }, { cost: 4000, phase: 3 }, { cost: 12000, phase: 3 }] },
+  } as Record<string, { levels: { cost: number; phase: number }[] }>,
+  /** Checkpoints: % de lo gastado que cuesta reanudar, por nivel (1, 2, 3). */
+  RESUME_COST_BY_LEVEL: [
+    [0.3, 0.6],
+    [0.15, 0.35],
+    [0.05, 0.15],
+  ] as [number, number][],
+  MONITORING_P: 0.06, // +P de éxito por nivel de monitorización
+  FAST_NETWORK_SPEED: 1.15, // entrenamientos ×1,15 más rápidos por nivel
+  OWN_CLUSTER_COST: 0.85, // coste de entrenar ×0,85 por nivel
+  SYNTHETIC_RATE_BY_LEVEL: [2e8, 5e8], // tokens/s
+  REASONING_CAP_BY_LEVEL: [3, 4, 5], // capacidad extra en preentrenamientos
+  ARCH_BASE_COST: 12000,
   ARCH_GROWTH: 1.8,
   ARCH_LEVELS: 5,
   ARCH_E_MULT: 0.97,
-  INFRA_BONUS: 0.05,
 
   // ── Eventos (§6) ─────────────────────────────────────────
   EVENT_INTERVAL: 30,

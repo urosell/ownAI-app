@@ -31,16 +31,16 @@ describe('fase 1', () => {
 
   it('P(éxito) suma los términos y respeta los límites', () => {
     const s = phase1();
-    expect(pSuccess(s, 1e18, 0).p).toBeCloseTo(0.25, 5);
-    s.upgrades.checkpoints = true;
+    expect(pSuccess(s, 1e18, 0).p).toBeCloseTo(0.28, 5);
+    s.upgrades.monitoring = 1;
     s.researchers = 2;
     s.failedStreak = 1;
     const p = pSuccess(s, 1e22, 0.05);
-    // 0,25 + 0,05 + 0,08 + 0,04 + 0,02 − 0,04·2
-    expect(p.p).toBeCloseTo(0.36, 5);
+    // 0,28 + 0,06 (monitorización) + 0,08 + 0,06 + 0,02 − 0,04·2
+    expect(p.p).toBeCloseTo(0.42, 5);
     s.failedStreak = 50;
     s.researchers = 50;
-    s.upgrades = { checkpoints: true, monitoring: true, fastNetwork: true, ownCluster: true };
+    s.upgrades = { checkpoints: 3, monitoring: 3, fastNetwork: 3, ownCluster: 3 };
     expect(pSuccess(s, 1e10, 0.1).p).toBeLessThanOrEqual(B.P_MAX);
   });
 
@@ -78,7 +78,7 @@ describe('fase 1', () => {
     let found = false;
     for (let seed = 1; seed < 60 && !found; seed++) {
       const s = phase1(seed);
-      s.upgrades.checkpoints = true;
+      s.upgrades.checkpoints = 1;
       s.data.licensed = 1e8;
       s.money = 100000;
       applyInPlace(s, { type: 'startFinetune', params: { size: 'small', tokens: 1e8, epochs: 1, ablation: 0 } });

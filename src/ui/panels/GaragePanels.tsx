@@ -1,6 +1,5 @@
 // Fase 1 · Garaje: computación, datos, producto e investigación.
 import { B } from '../../engine/balance';
-import { UPGRADE_LABEL } from '../../engine/actions';
 import { fmt, money, pct, sci } from '../../engine/format';
 import {
   activeCapability,
@@ -11,6 +10,9 @@ import {
   rentLimit,
   researcherCost,
   scrapeRate,
+  syntheticRate,
+  teamKnowhow,
+  teamPBonus,
   totalFlops,
   totalTokens,
   wrapperUserCapacity,
@@ -21,6 +23,7 @@ import { NICHES, TIPS } from '../../content/text';
 import { Bar, Btn, Panel, Row, Slider, Small, SplitBar, Toggle, Warn } from '../kit';
 import { HELP, HELP_TOGGLES } from '../../content/help';
 import type { Dispatch } from '../types';
+import { UpgradeChips } from '../UpgradeChips';
 
 export function AllocControl({ s, d }: { s: GameState; d: Dispatch }) {
   return (
@@ -100,7 +103,7 @@ export function DataPanel({ s, d }: { s: GameState; d: Dispatch }) {
       </Toggle>
       {s.upgrades.synthetic && (
         <Toggle checked={s.syntheticOn} onChange={(on) => d({ type: 'setSynthetic', on })} tip={HELP_TOGGLES.synthetic}>
-          Datos sintéticos · +{fmt(B.SYNTHETIC_RATE)} tokens/s (cuidado con el 40 %)
+          Datos sintéticos · +{fmt(syntheticRate(s))} tokens/s (cuidado con el 40 %)
         </Toggle>
       )}
       <Btn onClick={() => d({ type: 'buyLicensed' })} disabled={s.money < licensedCost} tip={TIPS.licensed}>
@@ -158,36 +161,26 @@ const PHASE1_UPGRADES = ['checkpoints', 'monitoring'];
 
 export function ResearchPanel({ s, d, upgrades = PHASE1_UPGRADES, children }: { s: GameState; d: Dispatch; upgrades?: string[]; children?: React.ReactNode }) {
   const cost = researcherCost(s);
+  const hasTeam = s.researchers + s.seniorResearchers > 0;
   return (
     <Panel title="Investigación" aside={`${fmt(ideasPerSecond(s))} ideas/s`} id="research">
       <Row label="Investigadores" tip={HELP["Investigadores"]} value={s.researchers} />
       {s.seniorResearchers > 0 && <Row label="Sénior" tip={HELP["Sénior"]} value={s.seniorResearchers} />}
       <Row label="Ideas" tip={HELP["Ideas"]} value={fmt(Math.floor(s.ideas))} tone="accent" />
+      {hasTeam && (
+        <Row
+          label="Aporta el equipo"
+          tip={HELP["Aporta el equipo"]}
+          value={`+${pct(teamPBonus(s))} éxito${s.phase >= 2 ? ` · +${fmt(teamKnowhow(s), { decimals: 1 })} cap.` : ''}`}
+          tone="good"
+        />
+      )}
       <Btn onClick={() => d({ type: 'hireResearcher' })} disabled={s.money < cost} tip={TIPS.researcher}>
         Contratar investigador · {money(cost)} (+{fmt(B.RESEARCHER_SALARY)} €/s)
       </Btn>
       {children}
       <div className="text-xs text-muted">Mejoras</div>
-      <div className="flex flex-wrap gap-1.5 text-xs">
-        {upgrades
-          .filter((id) => B.UPGRADES[id].phase <= Math.max(1, s.phase))
-          .map((id) =>
-            s.upgrades[id] ? (
-              <span key={id} className="border border-teal text-teal px-2 py-0.5">
-                {UPGRADE_LABEL[id]} ✓
-              </span>
-            ) : (
-              <button
-                key={id}
-                className="border border-line-2 text-ink px-2 py-0.5 min-h-8 bg-transparent cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:border-amber font-mono text-xs"
-                disabled={s.ideas < B.UPGRADES[id].cost}
-                onClick={() => d({ type: 'buyUpgrade', id })}
-              >
-                {UPGRADE_LABEL[id]} · {B.UPGRADES[id].cost} ideas
-              </button>
-            ),
-          )}
-      </div>
+      <UpgradeChips s={s} d={d} ids={upgrades} />
     </Panel>
   );
 }
